@@ -1,0 +1,136 @@
+# Push a tag v<VERSION> → build, package and attach the DMG to a DRAFT GitHub Release.
+# Nothing becomes public until the owner reviews the draft and presses "Publish release".
+#
+# By default the DMG is ad-hoc signed and NOT notarized; the release notes say so and explain
+# how to open it. To turn on signing and notarization later, set all five repository secrets
+# (see docs/release.md):
+#   MACOS_CERTIFICATE_P12       Developer ID Application certificate + private key (.p12), base64
+#   MACOS_CERTIFICATE_PASSWORD  password of that .p12
+#   APPLE_ID                    Apple Account used for notarization
+#   APPLE_TEAM_ID               10-character Team ID
+#   APPLE_APP_PASSWORD          app-specific password of that Apple Account
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches VERSION
+        run: |
+          version="$(cat VERSION)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION ($version)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Import signing credentials (if configured)
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -z "$P12$P12_PASSWORD$APPLE_ID$APPLE_TEAM_ID$APPLE_APP_PASSWORD" ]; then
+            echo "::notice::No signing secrets. Building an ad-hoc signed, NOT notarized DMG."
+            exit 0
+          fi
+          # A half-configured setup is a mistake, not a reason to ship unnotarized.
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ] || [ -z "$APPLE_ID" ] || [ -z "$APPLE_TEAM_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
+            echo "::error::Only some signing secrets are set. Set all five or none (docs/release.md)."
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          p12="$RUNNER_TEMP/certificate.p12"
+          trap 'rm -f "$p12"' EXIT
+          keychain_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$keychain_password"
+          printf '%s' "$P12" | base64 --decode > "$p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$p12" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')"
+          if [ -z "$identity" ]; then
+            echo "::error::MACOS_CERTIFICATE_P12 has no valid Developer ID Application identity."
+            exit 1
+          fi
+          xcrun notarytool store-credentials agentdm-notary --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
+          {
+            echo "SIGN_IDENTITY=$identity"
+            echo "NOTARY_PROFILE=agentdm-notary"
+            echo "NOTARY_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+
+      - name: Build, sign, package
+        run: scripts/package.sh
+
+      - name: Verify DMG
+        run: scripts/verify-dmg.sh "build/dist/AgentDM-$VERSION.dmg"
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          dmg="build/dist/AgentDM-$VERSION.dmg"
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            # Ask the DMG itself, not the configuration, whether it is notarized.
+            if xcrun stapler validate "$dmg" > /dev/null 2>&1; then
+              echo "Signed with Developer ID and notarized by Apple."
+            else
+              echo "> [!WARNING]"
+              echo "> **This build is not signed with a Developer ID and not notarized by Apple.** macOS blocks it the first time you open it. Only continue if you trust this repository and the file came from this page."
+              echo
+              echo "### How to open it"
+              echo
+              echo "1. Open the DMG and drag **AgentDM** to **Applications**."
+              echo "2. Open AgentDM from Applications. macOS says it could not verify the app. Click **Done**, not *Move to Trash*."
+              echo "3. Go to **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the AgentDM message."
+              echo "4. Confirm with **Open Anyway** and your password or Touch ID. macOS asks this once per version."
+              echo
+              echo "Prefer not to? Build it from source with \`./build.sh\`."
+            fi
+            echo
+            echo "Apple silicon only, macOS 14 or later. Needs Claude Code or Codex CLI."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 "$dmg.sha256")\`"
+          } > "$notes"
+          # Re-running the job refreshes the draft, but never touches a published release.
+          state="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          case "$state" in
+            true)
+              gh release upload "$GITHUB_REF_NAME" "$dmg" "$dmg.sha256" --clobber
+              gh release edit "$GITHUB_REF_NAME" --draft --notes-file "$notes" ;;
+            false)
+              echo "::error::Release $GITHUB_REF_NAME is already published."
+              exit 1 ;;
+            *)
+              gh release create "$GITHUB_REF_NAME" "$dmg" "$dmg.sha256" --draft --verify-tag \
+                --title "AgentDM $VERSION" --notes-file "$notes" ;;
+          esac
+
+      - name: Remove signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true

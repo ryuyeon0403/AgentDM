@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check scripts and Info.plist
+        run: |
+          for f in build.sh scripts/*.sh; do zsh -n "$f"; done
+          plutil -lint Info.plist
+          ruby -c packaging/agentdm.rb
+      # No signing secrets here: this always builds an ad-hoc signed DMG.
+      - name: Build and package (ad-hoc signed)
+        run: scripts/package.sh
+      - name: Verify DMG
+        run: scripts/verify-dmg.sh "build/dist/AgentDM-$(cat VERSION).dmg"
