@@ -1,3 +1,75 @@
-# botchat (가칭)
+# BotChat (가칭)
 
-나만의 캐릭터 봇과 일하는 macOS 채팅 앱. 오픈소스 준비 중.
+나만의 캐릭터 봇과 채팅하며 일하는 macOS 앱. 봇은 이 Mac 의 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)(`claude` 명령)로 답합니다.
+
+A macOS chat app for working with your own character bot, powered by your local Claude Code CLI.
+
+## 무엇 / What
+
+- 채팅마다 따로 이어지는 Claude 세션(첫 답의 `session_id` 를 저장해 `--resume`), 답을 실시간으로 그립니다.
+- 봇 캐릭터는 `SOUL.md`(이름·호칭·말투·성격·하지 말 것), 기억은 `MEMORY.md`. 첫 실행 마법사가 만들어 줍니다.
+- 봇은 답 외에도 `chat.sh post` 로 진행 상황·그림·코드 diff 를 채팅에 올릴 수 있습니다.
+- 스레드 답글, 이모지 반응, 여러 열 보기, 선택: Jira 대시보드·배포 단계 배지.
+
+- One Claude Code session per chat (resumed with `--resume`), streamed live into the chat.
+- The bot's character lives in `SOUL.md`, its memory in `MEMORY.md`; the first-run wizard creates both.
+
+## 설치 / Install
+
+요구: macOS 14 이상, Xcode 명령줄 도구(`xcode-select --install`), Claude Code.
+
+```sh
+git clone <this repo> botchat && cd botchat
+./build.sh                       # → build/BotChat.app (ad-hoc 서명)
+cp -R build/BotChat.app /Applications/
+open /Applications/BotChat.app
+```
+
+`APP_NAME`, `BUNDLE_ID`, `SIGN_ID`(코드 서명 인증서) 환경 변수로 이름·번들 ID·서명을 바꿀 수 있습니다. ad-hoc 서명이면 macOS 알림이 막힐 수 있어요(채팅은 됩니다).
+
+Requires macOS 14+, Xcode command line tools and Claude Code. `./build.sh` builds `build/BotChat.app`.
+
+## 첫 실행 / First run
+
+마법사가 차례로 안내합니다(설정 메뉴 `⌘,` 로 다시 열 수 있고, 연결 단계는 건너뛸 수 있어요).
+
+1. 캐릭터 — 봇 이름, 나를 부를 호칭, 성격 프리셋(차분한 비서·밝은 친구·깐깐한 리뷰어·직접 쓰기), 그림
+2. Claude 연결 — `claude --version` · `claude auth status` 로 상태 표시, 설치·로그인 안내
+3. Codex 연결(선택) — `codex --version` · `codex login status`
+4. GitHub 연결(선택) — `gh auth status`, `gh auth login --web`
+5. Jira 연결(선택) — claude.ai 커넥터 또는 `claude mcp add` 로 Atlassian 원격 MCP, 사이트 주소·프로젝트 키
+6. 그 밖의 도구(선택) — Slack · Notion · Figma · Google 등 MCP 서버 안내와 추가 명령
+
+앱은 토큰·비밀번호를 받거나 저장하지 않습니다. 로그인은 각 도구의 공식 흐름(브라우저)에 맡깁니다.
+
+The wizard walks through character setup and checks Claude / Codex / GitHub / MCP connections. The app never asks for or stores tokens; sign-in always goes through each tool's official flow.
+
+## 데이터 위치 / Data
+
+```
+~/Library/Application Support/BotChat/
+  config.json              앱 설정(봇 이름, 호칭, 엔진 권한, Jira, 배포 저장소)
+  bot/                     봇 홈 — claude 를 여기서 실행
+    SOUL.md  MEMORY.md  skills/  avatar.png  bin/chat.sh
+  chats/                   대화(<KEY>.jsonl · <KEY>.meta.json · <KEY>.status)
+```
+
+`BOTCHAT_HOME=<폴더>` 로 다른 폴더를 쓸 수 있습니다(시험용).
+
+## 연결 안내 / Connections
+
+- **권한**: 기본 `--permission-mode acceptEdits` + 묻지 않고 쓸 도구 `Read, Grep, Glob, WebSearch, WebFetch, Bash(chat.sh:*)`. `config.json` 의 `engine` 에서 바꿉니다. 모든 권한을 건너뛰는 모드는 기본으로 켜지 않습니다.
+- **엔진 실패**: claude 가 없거나 로그인이 안 됐으면 채팅에 안내 문장과 [설정 열기] 버튼이 나옵니다.
+- **MCP**: claude.ai 커넥터로 켠 도구는 같은 계정으로 로그인한 Claude Code 에서도 보입니다. 직접 붙일 때는 `claude mcp add --scope user --transport http <이름> <주소>` 후 `claude` 안에서 `/mcp` 로 로그인합니다.
+
+## 개발 / Development
+
+- `scripts/capture-run.sh <임시 데이터 폴더> <캡처 폴더>` — 임시 폴더로 앱을 뒤에서 띄워 마법사 6단계와 채팅 한 번 왕복을 창 캡처(`screencapture -l`)로 남깁니다. 앱은 화면을 직접 캡처하지 않습니다.
+- 앞으로의 계획: [docs/roadmap.md](docs/roadmap.md)
+
+## License
+
+MIT. Lato 글꼴은 SIL OFL 1.1 이고 라이선스 원문은 `fonts/OFL.txt` 에 있습니다. 평소 `./build.sh` 는 글꼴(ttf)만 앱에 넣고,
+배포용 패키지는 `RELEASE=1 ./build.sh` 로 만들어 라이선스 원문(OFL.txt)을 함께 넣습니다 — 앱을 배포할 때는 반드시 이렇게 만드세요.
+
+MIT licensed. Lato is under SIL OFL 1.1 (`fonts/OFL.txt`). Build distributable packages with `RELEASE=1 ./build.sh` so the font license is bundled.
