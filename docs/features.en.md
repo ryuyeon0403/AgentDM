@@ -33,7 +33,7 @@ Drag a divider to resize a column. Close a column with the ✕ in its header.
 
 ## Thread replies
 
-Reply to a single message in a Slack-style thread. The main timeline shows only "N replies · last reply time", so long side discussions don't clutter the chat.
+Reply to a single message in its own thread. The main timeline shows only "N replies · last reply time", so long side discussions don't clutter the chat.
 Threads open in a pane on the right. The bot can reply in a thread with `chat.sh post <KEY> "<text>" --thread <message id>`.
 
 **How:** Hover over a message and click the **speech-bubble (reply in thread)** button, or click **N replies** under a message.
@@ -130,3 +130,9 @@ Jira is read-only here. If you set deploy repositories in the config, each issue
 - **Workers panel:** The panel at the bottom left lists workers that are busy right now. Set them by hand with `chat.sh workers set "<title>"`.
 - **Search and appearance:** Use the search box above the list to find chats. The ◐ button switches between light, dark and system appearance.
 - **`chat.sh` chat tool:** The bot and you use the same commands to post, react, archive, rename and delete chats (deleted chats go to a trash folder). Run `chat.sh` with no arguments to see every command.
+
+---
+
+Slack is a trademark of Slack Technologies, LLC. AgentDM is not affiliated with or endorsed by Slack.
+
+Slack 은 Slack Technologies, LLC 의 상표입니다. AgentDM 은 Slack 과 제휴 관계가 없으며 Slack 의 보증을 받지 않았습니다.

@@ -28,52 +28,41 @@ func dynA(_ light: UInt32, _ la: CGFloat, _ dark: UInt32, _ da: CGFloat) -> Colo
   return Color(nsColor: NSColor(name: nil) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? c(dark, da) : c(light, la) })
 }
 
-/// 2026-12-11 Slack 라이트/다크 실측 색(대화 영역·헤더·작성 상자). 단위 pt.
-enum SK {
-  static let bg = dyn(0xFFFFFF, 0x1A1D21)
-  static let text = dyn(0x1D1C1D, 0xD1D2D3)
-  static let name = dyn(0x1D1C1D, 0xE8E8E8)
-  static let sub = dyn(0x616061, 0xABABAD)
-  static let hover = dyn(0xF8F8F8, 0x222529)
-  static let divider = dynA(0x1D1C1D, 0.13, 0xFFFFFF, 0.13)
-  static let border = dynA(0x1D1C1D, 0.30, 0xFFFFFF, 0.30)
-  static let borderFocus = dynA(0x1D1C1D, 0.50, 0xFFFFFF, 0.50)
-  static let link = dyn(0x1264A3, 0x1D9BD1)
-  static let send = Color(red: 0, green: 0x7A / 255.0, blue: 0x5A / 255.0)
-  static let sendOff = dynA(0x1D1C1D, 0.10, 0xFFFFFF, 0.10)
-  static let icon = dynA(0x1D1C1D, 0.70, 0xFFFFFF, 0.70)
-  static let btnHover = dynA(0x1D1C1D, 0.06, 0xFFFFFF, 0.08)
+/// AgentDM 팔레트(대화 영역·헤더·작성 상자) — 라이트/다크. 본문 글자 대비는 WCAG AA(4.5:1) 이상.
+///   라이트: 흰 바탕 · 먹색 글자 · 하늘파랑 강조     다크: 짙은 남회색 바탕 · 밝은 회색 글자 · 밝은 하늘파랑 강조
+enum ChatPal {
+  static let bg = dyn(0xFFFFFF, 0x1A1F27)
+  static let text = dyn(0x1E232A, 0xD5D9DF)
+  static let name = dyn(0x12161B, 0xECEEF1)
+  static let sub = dyn(0x5A6472, 0x9AA3AF)
+  static let hover = dyn(0xF5F7FA, 0x222833)
+  static let divider = dynA(0x1E232A, 0.13, 0xFFFFFF, 0.13)
+  static let border = dynA(0x1E232A, 0.30, 0xFFFFFF, 0.30)
+  static let borderFocus = dynA(0x1E232A, 0.50, 0xFFFFFF, 0.50)
+  static let link = dyn(0x1A5FC8, 0x6AA6FF)
+  /// 브랜드 강조(보내기 버튼 · 선택 줄 · 강조 아이콘).
+  static let brand = Color(red: 0x2B / 255.0, green: 0x64 / 255.0, blue: 0xD6 / 255.0)
+  static let send = brand
+  static let sendOff = dynA(0x1E232A, 0.10, 0xFFFFFF, 0.10)
+  static let icon = dynA(0x1E232A, 0.70, 0xFFFFFF, 0.70)
+  static let btnHover = dynA(0x1E232A, 0.06, 0xFFFFFF, 0.08)
 }
 
-/// Slack 글자 크기·굵기(오너 지정 수치) — 글꼴은 여기 한 곳. Lato(SIL OFL, notify/fonts → 앱 Resources)를
-/// 시작할 때 이 프로세스에만 등록하고, 한글은 Apple SD Gothic Neo 같은 굵기로 이어 그린다(cascade 목록을 명시 —
-/// 기본 대체는 Black 에 ExtraBold 를 골라 굵기가 들쭉날쭉했다). Lato 가 없으면 시스템 글꼴로.
-enum SlackFont {
-  enum Face: String { case regular = "Lato-Regular", bold = "Lato-Bold", black = "Lato-Black"
+/// 글자 크기·굵기 — 글꼴은 여기 한 곳. 시스템 글꼴(SF Pro)에 한글은 Apple SD Gothic Neo 같은 굵기로 이어 그린다
+/// (cascade 목록을 명시 — 기본 대체는 굵기를 들쭉날쭉하게 고를 때가 있다). 따로 넣는 글꼴 파일은 없다.
+enum AppFont {
+  enum Face {
+    case regular, bold, black
     var korean: String { self == .regular ? "AppleSDGothicNeo-Regular" : self == .bold ? "AppleSDGothicNeo-Bold" : "AppleSDGothicNeo-Heavy" }
     var system: NSFont.Weight { self == .regular ? .regular : self == .bold ? .bold : .heavy }
   }
-  private(set) static var latoReady = false
-
-  /// 앱 시작 때 한 번(창을 만들기 전). 번들 Resources, 없으면 notify/fonts.
-  static func register() {
-    var n = 0
-    for f in [Face.regular, .bold, .black] {
-      let url = Bundle.main.url(forResource: f.rawValue, withExtension: "ttf") ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath + "/fonts/\(f.rawValue).ttf")
-      var err: Unmanaged<CFError>?
-      if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &err) || NSFont(name: f.rawValue, size: 12) != nil { n += 1 }
-    }
-    latoReady = n == 3
-    log("fonts lato=\(latoReady)")
-  }
 
   static func ns(_ size: CGFloat, _ face: Face = .regular) -> NSFont {
-    guard latoReady else { return .systemFont(ofSize: size, weight: face.system) }
-    let d = NSFontDescriptor(fontAttributes: [
-      .name: face.rawValue,
+    let base = NSFont.systemFont(ofSize: size, weight: face.system)
+    let d = base.fontDescriptor.addingAttributes([
       .cascadeList: [NSFontDescriptor(fontAttributes: [.name: face.korean, .size: size])],
     ])
-    return NSFont(descriptor: d, size: size) ?? .systemFont(ofSize: size, weight: face.system)
+    return NSFont(descriptor: d, size: size) ?? base
   }
   static func make(_ size: CGFloat, _ face: Face = .regular) -> Font { Font(ns(size, face) as CTFont) }
 
@@ -106,16 +95,16 @@ enum AppearanceMode: String, CaseIterable {
 }
 enum Pal {
   static let sidebar = dyn(0xF0F0F0, 0x1A1A1A)
-  // 2026-12-11 Slack 같은 레이아웃: 대화 영역·헤더는 흰 배경(다크는 짙은 회색) 한 장.
-  static let chatBg = SK.bg
-  static let header = SK.bg
+  // 대화 영역·헤더는 흰 배경(다크는 짙은 남회색) 한 장.
+  static let chatBg = ChatPal.bg
+  static let header = ChatPal.bg
   /// 메시지에 마우스를 올렸을 때 옅은 배경.
-  static let msgHover = SK.hover
+  static let msgHover = ChatPal.hover
   static let rowSel = dyn(0xFFFFFF, 0x2E2E2E)
   static let rowHover = dyn(0xE6E6E6, 0x262626)
   static let botBubble = dyn(0xFFFFFF, 0x2B2B2B)
   static let myBubble = dyn(0xE8EBFA, 0x33355A)
-  static let accent = dyn(0x5B5FC7, 0x8B8EE6)
+  static let accent = dyn(0x2B64D6, 0x6AA6FF)
   static let line = dyn(0xE0E0E0, 0x333333)
   static let box = dyn(0xFFFFFF, 0x292929)
   static let boxBorder = dyn(0xD1D1D1, 0x3C3C3C)
@@ -127,11 +116,11 @@ enum Pal {
   static let warning = dyn(0xE8890C, 0xF0A030)
 }
 
-/// 사이드바(오너 요청 2026-12-11: Slack 보라 — 개인 PC 전용 앱). 라이트 #3F0E40 · 다크 #19171D, 선택 #1164A3.
+/// 사이드바: 진한 남색 슬레이트. 라이트 #1C2633 · 다크 #12161C, 선택 #2B64D6(브랜드 하늘파랑).
 /// 사이드바 안은 다크 색 체계로 고정해 Pal 글자색이 밝은 쪽으로 풀리게 하고, 배경·선택·글자는 여기 색을 쓴다.
 enum SidePal {
-  static let bg = dyn(0x3F0E40, 0x19171D)
-  static let sel = Color(red: 0x11 / 255.0, green: 0x64 / 255.0, blue: 0xA3 / 255.0)
+  static let bg = dyn(0x1C2633, 0x12161C)
+  static let sel = ChatPal.brand
   static let inColumn = Color.white.opacity(0.12)
   static let hover = Color.white.opacity(0.07)
   static let search = Color.white.opacity(0.10)
@@ -258,7 +247,7 @@ struct RootView: View {
           .clipShape(RoundedRectangle(cornerRadius: 8))
         }
       }
-      // Slack 카드 배치: 대화는 보라 바탕 위 둥근 카드(r8), 위·오른쪽·아래 6pt 틈.
+      // 카드 배치: 대화는 사이드바 바탕 위 둥근 카드(r8), 위·오른쪽·아래 6pt 틈.
       .frame(width: max(0, geo.size.width - sw - SplitLayout.line - SplitLayout.inset), height: max(0, geo.size.height - 2 * SplitLayout.inset))
       .padding(.vertical, SplitLayout.inset)
     }
@@ -351,7 +340,7 @@ struct Sidebar: View {
       // 신호등 버튼 자리
       Color.clear.frame(height: 30)
       HStack(spacing: 6) {
-        Text("채팅").font(SlackFont.appTitle).foregroundStyle(SidePal.strong)
+        Text("채팅").font(AppFont.appTitle).foregroundStyle(SidePal.strong).lineLimit(1).fixedSize()
         Spacer()
         NewChatButton(action: { NewChat.create(store: store) }, pick: { NewChat.create(store: store, engine: $0) })
         AppearanceMenu()
@@ -439,7 +428,7 @@ struct Sidebar: View {
     .animation(.easeOut(duration: 0.25), value: store.workers.map(\.id))
     // 진한 사이드바: 안의 Pal 글자·아이콘 색이 밝은 쪽(다크 값)으로 풀리게 고정(시스템이 라이트 모드여도).
     .environment(\.colorScheme, .dark)
-    // 배경은 고정 바깥에서 — 실제 화면 모드로 라이트 #3F0E40 / 다크 #19171D 가 골라지게.
+    // 배경은 고정 바깥에서 — 실제 화면 모드로 라이트 #1C2633 / 다크 #12161C 가 골라지게.
     .background(SidePal.bg)
   }
 }
@@ -613,13 +602,13 @@ struct ChatRow: View {
   var onDelete: (() -> Void)? = nil
   /// 여러 열 보기: 이 채팅이 열로 떠 있다(옅은 배경) · 우클릭 '옆에 열기'.
   var inColumn = false
-  /// 라이트 모드: 선택 줄 = 연보라 알약 + 진보라 글자. 다크: 흰 15% + 흰 글자.
+  /// 라이트 모드: 선택 줄 = 옅은 하늘색 알약 + 진남색 글자. 다크: 흰 15% + 흰 글자.
   var light = false
   var onOpenBeside: (() -> Void)? = nil
   let action: () -> Void
   @State private var hoverState = false
-  var selFill: Color { light ? Color(red: 0xF9 / 255.0, green: 0xED / 255.0, blue: 1) : Color.white.opacity(0.15) }
-  var selText: Color { light ? Color(red: 0x3F / 255.0, green: 0x0E / 255.0, blue: 0x40 / 255.0) : .white }
+  var selFill: Color { light ? Color(red: 0xDC / 255.0, green: 0xE7 / 255.0, blue: 0xF7 / 255.0) : Color.white.opacity(0.15) }
+  var selText: Color { light ? Color(red: 0x14 / 255.0, green: 0x23 / 255.0, blue: 0x3A / 255.0) : .white }
   var selSub: Color { light ? selText.opacity(0.75) : Color.white.opacity(0.85) }
   var hover: Bool { hoverState || forceHoverKey == t.key }
   /// 둘째 줄(일감 제목)을 보일지: 제목이 있고 키와 다를 때만(같은 글자를 두 번 쓰지 않게).
@@ -636,7 +625,7 @@ struct ChatRow: View {
       TicketAvatar(key: t.key, size: depth > 0 ? 28 : 32)
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
-          Text(t.key).font(unreadCount > 0 || selected ? SlackFont.sideRowStrong : SlackFont.sideRow)
+          Text(t.key).font(unreadCount > 0 || selected ? AppFont.sideRowStrong : AppFont.sideRow)
             .foregroundStyle(selected ? selText : unreadCount > 0 ? SidePal.strong : SidePal.text).lineLimit(1).layoutPriority(1)
           Spacer(minLength: 0)
         }
@@ -650,7 +639,7 @@ struct ChatRow: View {
             if hasTitle {
               Text(subText)
                 .help(titleText)
-                .font(unreadCount > 0 ? SlackFont.sideSubStrong : SlackFont.sideSub)
+                .font(unreadCount > 0 ? AppFont.sideSubStrong : AppFont.sideSub)
                 .foregroundStyle(selected ? selSub : unreadCount > 0 ? SidePal.strong : SidePal.text)
                 .lineLimit(1).truncationMode(.tail)
             }
@@ -787,7 +776,7 @@ struct ArchiveToastView: View {
       Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.green.opacity(0.9))
       Text("\(toast.key) 채팅을 정리했어요").font(.system(size: 12.5)).foregroundStyle(.white)
       Button(action: undo) {
-        Text("되돌리기").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Color(red: 0.72, green: 0.74, blue: 1))
+        Text("되돌리기").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Color(red: 0x9C / 255.0, green: 0xC3 / 255.0, blue: 1))
       }
       .buttonStyle(.plain).keyboardShortcut("z", modifiers: .command)
     }
@@ -929,7 +918,7 @@ struct ChatView: View {
                       },
                       onDouble: { threadWidth = Double(ThreadSplitLayout.preferred); liveThreadWidth = nil },
                       tip: "드래그해 스레드 폭 조절 · 더블클릭하면 기본 폭")
-            .background { Rectangle().fill(SK.divider).frame(width: 1) }
+            .background { Rectangle().fill(ChatPal.divider).frame(width: 1) }
           ThreadPane(store: store, key: ticket.key, uid: th, close: { thread = nil }).frame(width: paneW).id(th)
         }
       }
@@ -945,7 +934,7 @@ struct ChatView: View {
   var main: some View {
     VStack(spacing: 0) {
       header
-      Rectangle().fill(SK.divider).frame(height: 1)
+      Rectangle().fill(ChatPal.divider).frame(height: 1)
       Group {
       if column && store.columnLoading(ticket.key) {
         // 여러 열: 메시지를 백그라운드에서 받기 전엔 스크롤 영역을 만들지 않는다 — 빈 Lazy 목록에 나중에 줄이 한꺼번에
@@ -1032,17 +1021,17 @@ struct ChatView: View {
   }
 
   var header: some View {
-    // 2026-12-11 Slack 같은 헤더: 왼쪽 = 키(굵게) + 같은 줄 회색 부제(일감 제목, 좁으면 말줄임), 오른쪽 = 기존 버튼.
+    // 채팅 머리: 왼쪽 = 키(굵게) + 같은 줄 회색 부제(일감 제목, 좁으면 말줄임), 오른쪽 = 기존 버튼.
     HStack(spacing: column ? 8 : 10) {
-      // Slack 헤더: 제목 18 heavy · 12pt 띄고 부제 13 회색.
+      // 머리 글자: 제목 18 heavy · 12pt 띄고 부제 13 회색.
       HStack(alignment: .center, spacing: 0) {
-        Text(ticket.key).font(SlackFont.title).foregroundStyle(SK.name).lineLimit(1).fixedSize()
+        Text(ticket.key).font(AppFont.title).foregroundStyle(ChatPal.name).lineLimit(1).fixedSize()
         if let d = store.deploy[ticket.key] { DeployBadge(stage: d).padding(.leading, 8) }
         if !ticket.title.isEmpty && ticket.title != ticket.key {
-          Text(ticket.title).font(SlackFont.subtitle).foregroundStyle(SK.sub).lineLimit(1).truncationMode(.tail).padding(.leading, 12)
+          Text(ticket.title).font(AppFont.subtitle).foregroundStyle(ChatPal.sub).lineLimit(1).truncationMode(.tail).padding(.leading, 12)
         }
         if SafeMode.on {
-          Text("안전 모드").font(SlackFont.make(11, .bold)).foregroundStyle(.orange).lineLimit(1).fixedSize()
+          Text("안전 모드").font(AppFont.make(11, .bold)).foregroundStyle(.orange).lineLimit(1).fixedSize()
             .padding(.horizontal, 6).frame(height: 18)
             .overlay(Capsule().strokeBorder(Color.orange.opacity(0.6)))
             .padding(.leading, 10)
@@ -1118,11 +1107,11 @@ struct SelectionBar: View {
   @State private var esc = EscMonitor()
   var body: some View {
     VStack(spacing: 0) {
-      Rectangle().fill(SK.divider).frame(height: 1)
+      Rectangle().fill(ChatPal.divider).frame(height: 1)
       HStack(spacing: 10) {
-        Text("\(count)개 선택").font(SlackFont.make(14, .bold)).foregroundStyle(SK.name)
+        Text("\(count)개 선택").font(AppFont.make(14, .bold)).foregroundStyle(ChatPal.name)
         Spacer(minLength: 8)
-        Button(role: .destructive, action: delete) { Text("삭제").foregroundStyle(count == 0 ? SK.sub : Color.red) }
+        Button(role: .destructive, action: delete) { Text("삭제").foregroundStyle(count == 0 ? ChatPal.sub : Color.red) }
           .controlSize(.large).disabled(count == 0)
         Button("취소", action: cancel).controlSize(.large)
       }
@@ -1156,12 +1145,12 @@ struct HeaderButton: View {
   @State private var hover = false
   var body: some View {
     Button(action: action) {
-      // Slack 카드 머리 버튼: 테두리 있는 둥근 네모(아이콘만이면 28×28).
+      // 카드 머리 버튼: 테두리 있는 둥근 네모(아이콘만이면 28×28).
       HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 13, weight: .medium)); if !label.isEmpty { Text(label).font(.system(size: 13, weight: .medium)) } }
         .padding(.horizontal, label.isEmpty ? 0 : 10).frame(minWidth: 28).frame(height: 28)
-        .foregroundStyle(SK.text)
-        .background(RoundedRectangle(cornerRadius: 6).fill(hover ? SK.btnHover : Color.clear))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(SK.divider))
+        .foregroundStyle(ChatPal.text)
+        .background(RoundedRectangle(cornerRadius: 6).fill(hover ? ChatPal.btnHover : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(ChatPal.divider))
     }
     .buttonStyle(.plain).disabled(disabled).opacity(disabled ? 0.45 : 1)
     .onHover { hover = $0 }
@@ -1171,13 +1160,13 @@ struct HeaderButton: View {
 struct DaySeparator: View {
   let label: String
   var body: some View {
-    // Slack 날짜 구분: 끝까지 가는 1pt 선 + 가운데 알약(높이 28, 흰 바탕, 1pt 테두리, 13 bold).
+    // 날짜 구분: 끝까지 가는 1pt 선 + 가운데 알약(높이 28, 흰 바탕, 1pt 테두리, 13 bold).
     ZStack {
-      Rectangle().fill(SK.divider).frame(height: 1)
-      Text(label).font(SlackFont.datePill).foregroundStyle(SK.name).fixedSize()
+      Rectangle().fill(ChatPal.divider).frame(height: 1)
+      Text(label).font(AppFont.datePill).foregroundStyle(ChatPal.name).fixedSize()
         .padding(.horizontal, 16).frame(height: 28)
-        .background(Capsule().fill(SK.bg))
-        .overlay(Capsule().strokeBorder(SK.divider))
+        .background(Capsule().fill(ChatPal.bg))
+        .overlay(Capsule().strokeBorder(ChatPal.divider))
     }
     .padding(.vertical, 8)
   }
@@ -1228,20 +1217,20 @@ struct MessageRow: View, Equatable {
   /// 막대 쪽으로 마우스를 옮겨도 막대가 사라지지 않게 막대 hover 도 유지 조건에 넣는다.
   var showBar: Bool { onReact != nil && checked == nil && !SafeMode.on && (hover || barHover || picker || forceHoverMsg == msg.uid) }
 
-  // 2026-12-11 Slack 같은 한 줄 모양: 말풍선 없이 모두 왼쪽 정렬. [아바타] 굵은 이름 · 회색 시간 / 본문 / 첨부 카드.
+  // 한 줄 모양: 말풍선 없이 모두 왼쪽 정렬. [아바타] 굵은 이름 · 회색 시간 / 본문 / 첨부 카드.
   // 같은 사람이 5분 안에 이어 쓰면(grouped) 아바타·이름 없이 본문만 — 왼쪽 칸에는 마우스를 올릴 때만 시간.
   // 높이는 내용으로만 정해진다(hover 는 배경·겹쳐 그리는 동작 막대만 바꾼다 — 레이아웃 되먹임 없음).
   var body: some View {
-    // Slack 치수: 아바타 36(둥근 네모 r5) · 글과 8 · 행 여백 세로 8 가로 20(이어 쓴 줄은 2) · 이름 15 heavy + 4 + 시간 12.
+    // 치수: 아바타 36(둥근 네모 r5) · 글과 8 · 행 여백 세로 8 가로 20(이어 쓴 줄은 2) · 이름 15 heavy + 4 + 시간 12.
     HStack(alignment: .top, spacing: 8) {
       if let on = checked {
         Image(systemName: on ? "checkmark.circle.fill" : "circle")
-          .font(.system(size: 17)).foregroundStyle(on ? Pal.accent : SK.sub)
+          .font(.system(size: 17)).foregroundStyle(on ? Pal.accent : ChatPal.sub)
           .frame(width: 20).padding(.top, grouped ? 1 : 9)
       }
       ZStack(alignment: .top) {
         if grouped {
-          Text(When.hm.string(from: msg.ts)).font(.system(size: 10)).foregroundStyle(SK.sub)
+          Text(When.hm.string(from: msg.ts)).font(.system(size: 10)).foregroundStyle(ChatPal.sub)
             .lineLimit(1).fixedSize().padding(.top, 5).opacity(hover || forceHoverMsg == msg.uid ? 1 : 0)
         } else {
           MsgAvatar(from: msg.from, size: 36)
@@ -1251,18 +1240,18 @@ struct MessageRow: View, Equatable {
       VStack(alignment: .leading, spacing: 2) {
         if !grouped {
           HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(name).font(SlackFont.name).foregroundStyle(SK.name)
-            Text(When.hm.string(from: msg.ts)).font(SlackFont.time).foregroundStyle(SK.sub)
+            Text(name).font(AppFont.name).foregroundStyle(ChatPal.name)
+            Text(When.hm.string(from: msg.ts)).font(AppFont.time).foregroundStyle(ChatPal.sub)
           }
           .lineLimit(1)
         }
         if !msg.text.isEmpty {
           rich(msg.text, markdown: msg.from == "bot")
             .environment(\.openURL, FileLinks.action)
-            .font(msg.from == "system" ? SlackFont.small : SlackFont.body)
-            .foregroundStyle(msg.kind == "error" || msg.kind == "engine-setup" ? Color.red : msg.from == "system" ? SK.sub : SK.text)
-            .tint(SK.link)
-            .lineSpacing(SlackFont.bodyLineSpacing)   // 15pt 글자 · 줄 높이 약 22
+            .font(msg.from == "system" ? AppFont.small : AppFont.body)
+            .foregroundStyle(msg.kind == "error" || msg.kind == "engine-setup" ? Color.red : msg.from == "system" ? ChatPal.sub : ChatPal.text)
+            .tint(ChatPal.link)
+            .lineSpacing(AppFont.bodyLineSpacing)   // 15pt 글자 · 줄 높이 약 22
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1293,7 +1282,7 @@ struct MessageRow: View, Equatable {
     }
     .padding(.horizontal, 20)
     .padding(.vertical, grouped ? 2 : 8)
-    .background(checked == true ? Pal.accent.opacity(0.10) : hover || forceHoverMsg == msg.uid ? SK.hover : Color.clear)
+    .background(checked == true ? Pal.accent.opacity(0.10) : hover || forceHoverMsg == msg.uid ? ChatPal.hover : Color.clear)
     .contentShape(Rectangle())
     .onHover { hover = $0 }
     // 선택 중: 줄 전체를 덮는 투명 판이 누름을 받는다(링크·글 선택·첨부는 눌리지 않게).
@@ -1312,7 +1301,7 @@ struct MessageRow: View, Equatable {
         if let sel = onSelectMode { Button("여러 개 선택", action: sel) }
       }
     }
-    // Slack 동작 막대: 줄 오른쪽 위에 떠 있다(겹쳐 그려 줄 높이는 그대로).
+    // 동작 막대: 줄 오른쪽 위에 떠 있다(겹쳐 그려 줄 높이는 그대로).
     .overlay(alignment: .topTrailing) {
       if showBar, let react = onReact {
         MessageActionBar(react: react, picker: $picker, thread: inThread ? nil : onThread)
@@ -1370,8 +1359,8 @@ struct MsgAvatar: View {
       RoundedRectangle(cornerRadius: r).fill(Pal.accent).frame(width: size, height: size)
         .overlay(Text(String(OWNER_NAME.prefix(1))).font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white))
     default:
-      RoundedRectangle(cornerRadius: r).fill(SK.sub.opacity(0.18)).frame(width: size, height: size)
-        .overlay(Image(systemName: "gearshape").font(.system(size: size * 0.42)).foregroundStyle(SK.sub))
+      RoundedRectangle(cornerRadius: r).fill(ChatPal.sub.opacity(0.18)).frame(width: size, height: size)
+        .overlay(Image(systemName: "gearshape").font(.system(size: size * 0.42)).foregroundStyle(ChatPal.sub))
     }
   }
 }
@@ -1386,22 +1375,22 @@ struct MessageActionBar: View {
       ForEach(QUICK_REACTIONS, id: \.self) { e in
         BarButton(tip: "\(e) 반응") { react(e) } label: { Text(e).font(.system(size: 15)) }
       }
-      Rectangle().fill(SK.divider).frame(width: 1, height: 18).padding(.horizontal, 2)
+      Rectangle().fill(ChatPal.divider).frame(width: 1, height: 18).padding(.horizontal, 2)
       BarButton(tip: "이모지 고르기") { picker.toggle() } label: {
-        Image(systemName: "face.smiling").font(.system(size: 14, weight: .medium)).foregroundStyle(SK.icon)
+        Image(systemName: "face.smiling").font(.system(size: 14, weight: .medium)).foregroundStyle(ChatPal.icon)
       }
       .popover(isPresented: $picker, arrowEdge: .bottom) {
         EmojiGrid { e in picker = false; react(e) }
       }
       if let thread {
         BarButton(tip: "스레드에 답글") { thread() } label: {
-          Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 13, weight: .medium)).foregroundStyle(SK.icon)
+          Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 13, weight: .medium)).foregroundStyle(ChatPal.icon)
         }
       }
     }
     .padding(2)
-    .background(SK.bg, in: RoundedRectangle(cornerRadius: 6))
-    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(SK.divider))
+    .background(ChatPal.bg, in: RoundedRectangle(cornerRadius: 6))
+    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(ChatPal.divider))
     .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
   }
 }
@@ -1414,7 +1403,7 @@ struct BarButton<L: View>: View {
   var body: some View {
     Button(action: action) {
       label().frame(width: 30, height: 28)
-        .background(RoundedRectangle(cornerRadius: 4).fill(hover ? SK.btnHover : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 4).fill(hover ? ChatPal.btnHover : Color.clear))
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain).help(tip).onHover { hover = $0 }
@@ -1439,17 +1428,17 @@ struct ReactionPill: View {
   let r: Reaction
   let toggle: () -> Void
   @State private var hover = false
-  static let mineFill = dynA(0x1D9BD1, 0.10, 0x1D9BD1, 0.18)
-  static let otherFill = dynA(0x1D1C1D, 0.06, 0xFFFFFF, 0.08)
+  static let mineFill = dynA(0x2B64D6, 0.10, 0x6AA6FF, 0.18)
+  static let otherFill = dynA(0x1E232A, 0.06, 0xFFFFFF, 0.08)
   var body: some View {
     Button(action: toggle) {
       HStack(spacing: 4) {
         Text(r.emoji).font(.system(size: 13))
-        Text("\(r.count)").font(SlackFont.make(12, .bold)).foregroundStyle(r.mine ? SK.link : SK.sub)
+        Text("\(r.count)").font(AppFont.make(12, .bold)).foregroundStyle(r.mine ? ChatPal.link : ChatPal.sub)
       }
       .padding(.horizontal, 7).frame(height: 24)
       .background(Capsule().fill(r.mine ? Self.mineFill : Self.otherFill))
-      .overlay(Capsule().strokeBorder(r.mine ? SK.link : (hover ? SK.border : Color.clear), lineWidth: 1))
+      .overlay(Capsule().strokeBorder(r.mine ? ChatPal.link : (hover ? ChatPal.border : Color.clear), lineWidth: 1))
       .contentShape(Capsule())
     }
     .buttonStyle(.plain).onHover { hover = $0 }
@@ -1467,17 +1456,17 @@ struct RepliesLine: View {
     Button(action: action) {
       HStack(spacing: 6) {
         HStack(spacing: 3) { ForEach(who.prefix(3), id: \.self) { MsgAvatar(from: $0, size: 22) } }
-        Text("답글 \(replies.count)개").font(SlackFont.make(13, .bold)).foregroundStyle(SK.link)
+        Text("답글 \(replies.count)개").font(AppFont.make(13, .bold)).foregroundStyle(ChatPal.link)
         if let l = replies.last {
-          Text(hover ? "스레드 보기" : "마지막 답글 \(When.short(l.ts))").font(SlackFont.make(12)).foregroundStyle(SK.sub)
+          Text(hover ? "스레드 보기" : "마지막 답글 \(When.short(l.ts))").font(AppFont.make(12)).foregroundStyle(ChatPal.sub)
         }
-        if hover { Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(SK.sub) }
+        if hover { Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(ChatPal.sub) }
       }
       .lineLimit(1)   // hover 로 글이 바뀌어도 줄 높이는 그대로
       .frame(height: 22)
       .padding(4).padding(.trailing, 4)
-      .background(RoundedRectangle(cornerRadius: 6).fill(hover ? SK.bg : Color.clear))
-      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(hover ? SK.divider : Color.clear))
+      .background(RoundedRectangle(cornerRadius: 6).fill(hover ? ChatPal.bg : Color.clear))
+      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(hover ? ChatPal.divider : Color.clear))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain).onHover { hover = $0 }
@@ -1504,15 +1493,15 @@ struct ThreadPane: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
-        Text("스레드").font(SlackFont.title).foregroundStyle(SK.name)
-        Text("\(replyCount)개의 댓글").font(SlackFont.make(12)).foregroundStyle(SK.sub).fixedSize()
-        Text("#\(key)").font(SlackFont.subtitle).foregroundStyle(SK.sub).lineLimit(1)
+        Text("스레드").font(AppFont.title).foregroundStyle(ChatPal.name)
+        Text("\(replyCount)개의 댓글").font(AppFont.make(12)).foregroundStyle(ChatPal.sub).fixedSize()
+        Text("#\(key)").font(AppFont.subtitle).foregroundStyle(ChatPal.sub).lineLimit(1)
         Spacer(minLength: 4)
         HeaderButton(icon: "xmark", label: "", action: close).help("스레드 닫기")
       }
       .padding(.leading, 20).padding(.trailing, 12)
       .frame(height: 49)
-      Rectangle().fill(SK.divider).frame(height: 1)
+      Rectangle().fill(ChatPal.divider).frame(height: 1)
       if let p = parent {
         GeometryReader { geo in
           let maxW = max(160, (geo.size.width / 8).rounded(.down) * 8 - 84)
@@ -1523,8 +1512,8 @@ struct ThreadPane: View {
                            onReact: { e in store.toggleReaction(key, p.uid, e) },
                            onDelete: { store.requestDeleteMessages(key, uids: [p.uid]) { ok in if ok { close() } } })
                 HStack(spacing: 8) {
-                  Text(p.replies.isEmpty ? "아직 답글이 없어요" : "답글 \(p.replies.count)개").font(SlackFont.make(13)).foregroundStyle(SK.sub).fixedSize()
-                  Rectangle().fill(SK.divider).frame(height: 1)
+                  Text(p.replies.isEmpty ? "아직 답글이 없어요" : "답글 \(p.replies.count)개").font(AppFont.make(13)).foregroundStyle(ChatPal.sub).fixedSize()
+                  Rectangle().fill(ChatPal.divider).frame(height: 1)
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
                 ForEach(Array(p.replies.enumerated()), id: \.element.uid) { i, r in
@@ -1544,7 +1533,7 @@ struct ThreadPane: View {
           }
         }
       } else {
-        Text("원문을 찾지 못했어요").font(SlackFont.small).foregroundStyle(SK.sub).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text("원문을 찾지 못했어요").font(AppFont.small).foregroundStyle(ChatPal.sub).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if let p = parent {
         TypingIndicator(active: store.typingInThread(key, root: p.uid))
@@ -1552,7 +1541,7 @@ struct ThreadPane: View {
                  addImages: addImages, remove: { p in pending.removeAll { $0 == p } })
       }
     }
-    .background(SK.bg)
+    .background(ChatPal.bg)
     .onAppear { DispatchQueue.main.async { store.markRead(key) } }
     .onChange(of: parent?.replies.count) { _, _ in DispatchQueue.main.async { store.markRead(key) } }
   }
@@ -2117,21 +2106,21 @@ struct StreamingBubble: View {
       MsgAvatar(from: "bot", size: 36)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          Text(DISPLAY_NAME).font(SlackFont.name).foregroundStyle(SK.name)
-          Text("답 쓰는 중").font(SlackFont.time).foregroundStyle(SK.sub)
+          Text(DISPLAY_NAME).font(AppFont.name).foregroundStyle(ChatPal.name)
+          Text("답 쓰는 중").font(AppFont.time).foregroundStyle(ChatPal.sub)
           Spacer()
           if let onStop {
             Button(action: onStop) { Label("멈추기", systemImage: "stop.circle") }
-              .buttonStyle(.borderless).font(.system(size: 11)).foregroundStyle(SK.sub)
+              .buttonStyle(.borderless).font(.system(size: 11)).foregroundStyle(ChatPal.sub)
           }
         }
-        Text(tail).font(SlackFont.body).foregroundStyle(SK.text).lineSpacing(SlackFont.bodyLineSpacing)
+        Text(tail).font(AppFont.body).foregroundStyle(ChatPal.text).lineSpacing(AppFont.bodyLineSpacing)
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
     .padding(.horizontal, 20).padding(.vertical, 8)
-    .background(SK.hover.opacity(0.6))
+    .background(ChatPal.hover.opacity(0.6))
   }
 }
 
@@ -2145,7 +2134,7 @@ struct TypingIndicator: View {
           .accessibilityHidden(true)
       }
       Text("\(DISPLAY_NAME)이(가) 입력 중...")
-        .font(SlackFont.make(12)).foregroundStyle(SK.sub).lineLimit(1)
+        .font(AppFont.make(12)).foregroundStyle(ChatPal.sub).lineLimit(1)
       Spacer(minLength: 0)
     }
     .padding(.horizontal, 20)
@@ -2225,7 +2214,7 @@ struct MiniSwim: View {
 }
 
 // ── 작성 상자 ─────────────────────────────────────────────────────────────
-let COMPOSER_FONT = SlackFont.composer
+let COMPOSER_FONT = AppFont.composer
 /// 입력칸 한 줄 높이(줄 간격 넉넉하게). 글자는 줄 가운데에 오도록 baselineOffset 으로 올린다.
 let COMPOSER_LINE_H: CGFloat = 22
 let COMPOSER_PARA: NSParagraphStyle = {
@@ -2276,7 +2265,7 @@ struct Composer: View {
 
   var canSend: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !pending.isEmpty }
 
-  // Slack 작성 상자: 테두리 1pt(30%, 포커스 50%) r8 한 상자 = 위 입력줄(여백 10/12, 15pt) + 1pt 선 + 36pt 도구줄.
+  // 작성 상자: 테두리 1pt(30%, 포커스 50%) r8 한 상자 = 위 입력줄(여백 10/12, 15pt) + 1pt 선 + 36pt 도구줄.
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if showFormat {
@@ -2289,7 +2278,7 @@ struct Composer: View {
           Spacer(minLength: 0)
         }
         .padding(.horizontal, 6).frame(height: 36)
-        Rectangle().fill(SK.divider).frame(height: 1)
+        Rectangle().fill(ChatPal.divider).frame(height: 1)
       }
       if !pending.isEmpty {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -2312,12 +2301,12 @@ struct Composer: View {
           .frame(height: height)
         if text.isEmpty {
           Text(placeholder).lineLimit(1)
-            .font(SlackFont.placeholder).foregroundStyle(SK.sub)
+            .font(AppFont.placeholder).foregroundStyle(ChatPal.sub)
             .frame(height: COMPOSER_LINE_H).padding(.leading, 5).allowsHitTesting(false)
         }
       }
       .padding(.leading, 7).padding(.trailing, 12).padding(.vertical, 10)   // 입력칸 안쪽 5 + 7 = 12
-      // 아래 도구줄(Slack): + · Aa · 이모지 · @ … 오른쪽 보내기.
+      // 아래 도구줄: + · Aa · 이모지 · @ … 오른쪽 보내기.
       HStack(spacing: 2) {
         ComposerTool(icon: "plus", tip: "이미지 첨부") { pickImages() }
         ComposerTool(icon: "", text: "Aa", tip: showFormat ? "서식 막대 숨기기" : "서식 막대 보이기", on: showFormat) { showFormat.toggle() }
@@ -2326,9 +2315,9 @@ struct Composer: View {
         Spacer(minLength: 4)
         Button(action: send) {
           Image(systemName: "paperplane.fill").font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(canSend ? Color.white : SK.sub)
+            .foregroundStyle(canSend ? Color.white : ChatPal.sub)
             .frame(width: 28, height: 28)
-            .background(RoundedRectangle(cornerRadius: 4).fill(canSend ? SK.send : SK.sendOff))
+            .background(RoundedRectangle(cornerRadius: 4).fill(canSend ? ChatPal.send : ChatPal.sendOff))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!canSend).help("보내기 (Enter) · 줄바꿈 Shift+Enter")
@@ -2337,8 +2326,8 @@ struct Composer: View {
       .padding(.horizontal, 6)
       .frame(height: 36)
     }
-    .background(SK.bg, in: RoundedRectangle(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? SK.borderFocus : SK.border, lineWidth: 1))
+    .background(ChatPal.bg, in: RoundedRectangle(cornerRadius: 8))
+    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? ChatPal.borderFocus : ChatPal.border, lineWidth: 1))
     .padding(.horizontal, 20).padding(.bottom, 20).padding(.top, 4)
   }
 
@@ -2382,9 +2371,9 @@ struct ComposerTool: View {
       Group {
         if let text { Text(text).font(.system(size: 14, weight: .medium)) } else { Image(systemName: icon).font(.system(size: 13, weight: .medium)) }
       }
-      .foregroundStyle(hover || on ? SK.name : SK.icon)
+      .foregroundStyle(hover || on ? ChatPal.name : ChatPal.icon)
         .frame(width: 28, height: 28)
-        .background(RoundedRectangle(cornerRadius: 4).fill(hover || on ? SK.btnHover : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 4).fill(hover || on ? ChatPal.btnHover : Color.clear))
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain).help(tip).onHover { hover = $0 }
@@ -2504,13 +2493,13 @@ struct ImageLightbox: View {
             Button(action: close) { Image(systemName: "xmark").frame(width: 24, height: 24) }
               .buttonStyle(.plain).help("닫기 (Esc)").accessibilityLabel("이미지 닫기")
           }
-          .font(SlackFont.make(13)).foregroundStyle(.white)
+          .font(AppFont.make(13)).foregroundStyle(.white)
           Group {
             if let image {
               Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
             } else if loaded {
               Label("이미지를 열 수 없어요. 파일이 없거나 지원하지 않는 형식이에요.", systemImage: "exclamationmark.triangle")
-                .font(SlackFont.make(13)).foregroundStyle(.white).padding(20)
+                .font(AppFont.make(13)).foregroundStyle(.white).padding(20)
             } else { ProgressView().controlSize(.small) }
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2611,7 +2600,7 @@ enum ImageSource { case file(URL), image(NSImage), data(Data, String) }
 /// 클립보드에서 그림을 찾는다 — 우선순위:
 ///  ① Finder 에서 복사한 이미지 파일(fileURL) ② PNG(화면 캡처 ⌘⇧⌃4·브라우저 '이미지 복사')
 ///  ③ JPEG·GIF·HEIC(그대로) ④ TIFF(→ PNG 로 바꿔 저장) ⑤ 그 밖에 NSImage 로 읽히는 것(PDF 등)
-///  ⑥ HTML 안 <img src>(data: · file: · http(s): — Slack·Jira·웹에서 복사한 것)
+///  ⑥ HTML 안 <img src>(data: · file: · http(s): — 메신저·Jira·웹에서 복사한 것)
 func imageSources(_ pb: NSPasteboard) -> [ImageSource] {
   if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
     let imgs = urls.filter { Chats.imageExts.contains($0.pathExtension.lowercased()) }
@@ -2905,7 +2894,7 @@ struct ChatEngineMenu: View {
         .font(.system(size: 12, weight: .medium))
     }
     .menuStyle(.borderlessButton).fixedSize()
-    .foregroundStyle(SK.sub)
+    .foregroundStyle(ChatPal.sub)
     .help("이 채팅이 쓰는 엔진 · 눌러서 바꾸기")
     .onAppear { kind = ChatRunner.engineKind(key) }
     .onChange(of: key) { _, k in kind = ChatRunner.engineKind(k) }

@@ -67,7 +67,7 @@ struct NewChatButton: View {
         } label: {
           Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
         }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 16)
         .foregroundStyle(Pal.accent).help("엔진을 골라 새 채팅")
       }
     }

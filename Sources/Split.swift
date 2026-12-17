@@ -32,7 +32,7 @@ enum SplitLayout {
   static let colMin: CGFloat = 300
   /// 한 채팅 보기에서 대화 영역 최소폭(예전 창 최소 760 - 목록 300).
   static let singleMin: CGFloat = 460
-  /// 영역 사이 틈(2026-12-11 Slack 카드 배치: 보라 바탕이 카드 사이로 보인다). 구분선 핸들이 이 틈을 잡는다.
+  /// 영역 사이 틈(카드 배치: 사이드바 바탕이 카드 사이로 보인다). 구분선 핸들이 이 틈을 잡는다.
   static let line: CGFloat = 6
   /// 카드 바깥 여백(위·오른쪽·아래).
   static let inset: CGFloat = 6

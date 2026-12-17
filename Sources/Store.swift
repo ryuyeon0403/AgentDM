@@ -1033,7 +1033,7 @@ final class Store: ObservableObject {
     lastRead = (UserDefaults.standard.dictionary(forKey: "lastRead") as? [String: Double] ?? [:]).mapValues { Date(timeIntervalSince1970: $0) }
     selected = UserDefaults.standard.string(forKey: "selected")
     columnFractions = (UserDefaults.standard.array(forKey: "columnFractions") as? [Double]) ?? []
-    // 2026-12-11 Slack 모양: 목록 기본 폭 260 — 한 번만 예전 저장값을 260 으로 바꾼다(그 뒤 드래그한 폭은 그대로 기억).
+    // 목록 기본 폭 260 — 한 번만 예전 저장값을 260 으로 바꾼다(그 뒤 드래그한 폭은 그대로 기억).
     if !UserDefaults.standard.bool(forKey: "sidebarWidth260") {
       UserDefaults.standard.set(true, forKey: "sidebarWidth260")
       UserDefaults.standard.set(Double(SplitLayout.sidebarDefault), forKey: "sidebarWidth")

@@ -1,8 +1,8 @@
 # AgentDM
 
-나만의 캐릭터 봇과 채팅하며 일하는 macOS 앱. 봇은 이 Mac 의 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)(`claude` 명령) 또는 [Codex CLI](https://github.com/openai/codex)(`codex` 명령)로 답합니다. 둘 중 하나만 있으면 됩니다.
+내 AI 동료에게 DM 하듯 일을 맡기는 macOS 채팅 앱. 나만의 캐릭터 봇과 채팅하며 일합니다. 봇은 이 Mac 의 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)(`claude` 명령) 또는 [Codex CLI](https://github.com/openai/codex)(`codex` 명령)로 답합니다. 둘 중 하나만 있으면 됩니다.
 
-A macOS chat app for working with your own character bot, powered by your local Claude Code or Codex CLI (either one is enough).
+DM your own AI coworker — a macOS chat app powered by your local Claude Code or Codex CLI (either one is enough).
 
 **핵심 기능 / Highlights**
 
@@ -87,7 +87,12 @@ The wizard walks through character setup and checks the engine (Claude Code or C
 
 ## License
 
-MIT. Lato 글꼴은 SIL OFL 1.1 이고 라이선스 원문은 `fonts/OFL.txt` 에 있습니다. 평소 `./build.sh` 는 글꼴(ttf)만 앱에 넣고,
-배포용 패키지는 `RELEASE=1 ./build.sh` 로 만들어 라이선스 원문(OFL.txt)을 함께 넣습니다 — 앱을 배포할 때는 반드시 이렇게 만드세요.
+MIT. 글꼴은 macOS 시스템 글꼴(SF Pro · Apple SD Gothic Neo)을 쓰며 앱에 따로 넣는 글꼴 파일은 없습니다.
 
-MIT licensed. Lato is under SIL OFL 1.1 (`fonts/OFL.txt`). Build distributable packages with `RELEASE=1 ./build.sh` so the font license is bundled.
+MIT licensed. The app uses the macOS system fonts (SF Pro, Apple SD Gothic Neo); no font files are bundled.
+
+---
+
+Slack 은 Slack Technologies, LLC 의 상표입니다. AgentDM 은 Slack 과 제휴 관계가 없으며 Slack 의 보증을 받지 않았습니다.
+
+Slack is a trademark of Slack Technologies, LLC. AgentDM is not affiliated with or endorsed by Slack.
