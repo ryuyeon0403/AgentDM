@@ -50,8 +50,8 @@ enum AtCatalog {
     }
   }
 
-  /// 스킬·에이전트·명령을 찾을 홈(BOTCHAT_TOOLS_HOME 으로 바꿀 수 있다 — 소개 스크린샷을 예시 목록으로 찍을 때).
-  static let home = ProcessInfo.processInfo.environment["BOTCHAT_TOOLS_HOME"] ?? NSHomeDirectory()
+  /// 스킬·에이전트·명령을 찾을 홈(AGENTDM_TOOLS_HOME 으로 바꿀 수 있다 — 소개 스크린샷을 예시 목록으로 찍을 때).
+  static let home = ProcessInfo.processInfo.environment["AGENTDM_TOOLS_HOME"] ?? NSHomeDirectory()
   static var botDir: String { BOT_HOME }
 
   /// 채팅으로는 CLI 화면 명령이 실행되지 않는다. 봇이 cli-status.sh(앱 번들 scripts/) 로 같은 내용을 뽑아 답할 수 있는 것만 남긴다.

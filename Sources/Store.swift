@@ -5,13 +5,13 @@ import AppKit
 import CoreServices
 
 // 시험 하네스는 이 값을 바꿔 별도 데이터 폴더를 쓴다.
-var CHATS_DIR = ProcessInfo.processInfo.environment["BOTCHAT_CHATS_DIR"] ?? (DATA_DIR + "/chats")
+var CHATS_DIR = ProcessInfo.processInfo.environment["AGENTDM_CHATS_DIR"] ?? (DATA_DIR + "/chats")
 // 시험 하네스: 오너 글을 봇에게 실제로 보내지 않고 가로챈다.
 var ownerSaysOverride: ((String, String, [String]) -> Void)?
 /// 봇이 채팅에 글을 올릴 때 쓰는 도구(BotHome.installChatTool 이 만든다).
 var CHAT_SH: String { BotHome.binDir + "/chat.sh" }
-// 시험 하네스는 BOTCHAT_LOG_PATH 로 따로 쓴다.
-let LOG_PATH = ProcessInfo.processInfo.environment["BOTCHAT_LOG_PATH"] ?? (DATA_DIR + "/botchat.log")
+// 시험 하네스는 AGENTDM_LOG_PATH 로 따로 쓴다.
+let LOG_PATH = ProcessInfo.processInfo.environment["AGENTDM_LOG_PATH"] ?? (DATA_DIR + "/agentdm.log")
 // 이 시간이 지나도 답이 없으면 "생각 중…" 을 내린다.
 let THINKING_TIMEOUT: TimeInterval = 30 * 60
 
@@ -426,9 +426,9 @@ enum Chats {
         guard fm.createFile(atPath: tmp, contents: out.data(using: .utf8), attributes: [.posixPermissions: 0o644]) else {
           throw MsgDeleteError(msg: "임시 파일을 쓰지 못했어요: \(tmp)")
         }
-        // 하네스: 읽은 뒤 잠깐 멈춰 그 사이 덧붙이기를 흉내 낼 수 있게(BOTCHAT_MSGDEL_DELAY=<초>).
-        if ProcessInfo.processInfo.environment["BOTCHAT_STRESS"] == "1",
-           let d = Double(ProcessInfo.processInfo.environment["BOTCHAT_MSGDEL_DELAY"] ?? ""), d > 0 {
+        // 하네스: 읽은 뒤 잠깐 멈춰 그 사이 덧붙이기를 흉내 낼 수 있게(AGENTDM_MSGDEL_DELAY=<초>).
+        if ProcessInfo.processInfo.environment["AGENTDM_STRESS"] == "1",
+           let d = Double(ProcessInfo.processInfo.environment["AGENTDM_MSGDEL_DELAY"] ?? ""), d > 0 {
           log("msgdel harness delay \(d)s key=\(key) attempt=\(attempt)")
           Thread.sleep(forTimeInterval: d)
         }

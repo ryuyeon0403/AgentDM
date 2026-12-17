@@ -9,7 +9,7 @@ import Foundation
 import AppKit
 import WebKit
 
-let DASH_DIR = ProcessInfo.processInfo.environment["BOTCHAT_DASH_DIR"] ?? (DATA_DIR + "/dashboard")   // 시험 하네스만 바꾼다
+let DASH_DIR = ProcessInfo.processInfo.environment["AGENTDM_DASH_DIR"] ?? (DATA_DIR + "/dashboard")   // 시험 하네스만 바꾼다
 var DASH_APP_DIR: String { DASH_DIR + "/app" }
 var DASH_DATA_DIR: String { DASH_DIR + "/data" }
 var DASH_DATA: String { DASH_DATA_DIR + "/jira.json" }
@@ -33,7 +33,7 @@ enum Dash {
     let c = AppConfig.shared
     let o: [String: Any] = ["botName": c.botName, "ownerName": c.ownerName, "jiraSite": c.jira.site, "projects": c.jira.projectKeys]
     if let d = try? JSONSerialization.data(withJSONObject: o, options: [.withoutEscapingSlashes]), let s = String(data: d, encoding: .utf8) {
-      try? "window.BOTCHAT = \(s);\n".write(toFile: DASH_APP_DIR + "/config.js", atomically: true, encoding: .utf8)
+      try? "window.AGENTDM = \(s);\n".write(toFile: DASH_APP_DIR + "/config.js", atomically: true, encoding: .utf8)
     }
     try? fm.removeItem(atPath: DASH_APP_DIR + "/avatar.png")
     if fm.fileExists(atPath: BotHome.avatarPath) { try? fm.copyItem(atPath: BotHome.avatarPath, toPath: DASH_APP_DIR + "/avatar.png") }
@@ -498,7 +498,7 @@ final class DashboardWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler,
       let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       w.title = "Jira 대시보드"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 900, height: 600)
       w.appearance = NSAppearance(named: .darkAqua); w.backgroundColor = NSColor(srgbRed: 11 / 255, green: 13 / 255, blue: 16 / 255, alpha: 1)
-      w.center(); w.setFrameAutosaveName("BotChatDashboard"); w.delegate = self
+      w.center(); w.setFrameAutosaveName("AgentDMDashboard"); w.delegate = self
       window = w
       NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: w, queue: .main) { [weak self] _ in
         guard let self, let w = self.window else { return }

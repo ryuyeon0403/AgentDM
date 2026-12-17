@@ -6,7 +6,7 @@
   const ANCIENT_DAYS = 365;    // 1년 넘은 할일 = '오래된 할일' 접힌 섹션(전체 보기에서만)
   const PERIODS = [30, 60, 90]; // 반영완료 기간 보기(데이터는 90일까지 받는다)
   const SPOT = 3;              // 히어로에 크게 보일 할일 수
-  const DEFAULT_PROJECT = ((window.BOTCHAT && window.BOTCHAT.projects) || [])[0] || '*';
+  const DEFAULT_PROJECT = ((window.AGENTDM && window.AGENTDM.projects) || [])[0] || '*';
   const I = Drawer.ICON;
   const $ = id => document.getElementById(id);
   const post = m => { try { window.webkit.messageHandlers.dash.postMessage(m); } catch {} };

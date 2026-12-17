@@ -1,6 +1,6 @@
-// BotChat — 캐릭터 봇과 채팅하는 macOS 앱(알림 + 채팅별 창).
+// AgentDM — 캐릭터 봇과 채팅하는 macOS 앱(알림 + 채팅별 창).
 //
-// 앱(한 인스턴스): botchat:// URL 로 명령을 받는다(떠 있으면 그 인스턴스로, 아니면 띄워서).
+// 앱(한 인스턴스): agentdm:// URL 로 명령을 받는다(떠 있으면 그 인스턴스로, 아니면 띄워서).
 //   new?key=K&fresh=1   새 일감 — 창을 열고 알림, fresh 면 봇에게 설명 요청
 //   open?key=K          그 티켓 창 열기
 //   post?key=K          봇 글이 추가됨 — 그 대화를 보고 있지 않으면 알림
@@ -11,13 +11,13 @@ import AppKit
 import SwiftUI
 import UserNotifications
 
-let SCHEME = "botchat"
-let CATEGORY = "BOTCHAT_CHAT"
+let SCHEME = "agentdm"
+let CATEGORY = "AGENTDM_CHAT"
 let REPLY = "REPLY"
 
 // ── CLI ───────────────────────────────────────────────────────────────────
 func openURL(_ cmd: String, _ items: [String: String], background: Bool) -> Int32 {
-  if ProcessInfo.processInfo.environment["BOTCHAT_NO_URL"] == "1" { return 0 }
+  if ProcessInfo.processInfo.environment["AGENTDM_NO_URL"] == "1" { return 0 }
   var c = URLComponents()
   c.scheme = SCHEME; c.host = cmd
   c.queryItems = items.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
@@ -343,7 +343,7 @@ func gitDiff(repo: String, commit: String, files: [String]) -> Result<DiffPayloa
 let argv = Array(CommandLine.arguments.dropFirst())
 if argv.first == "--cli" {
   // 시험용: 별도 데이터 폴더, 앱에 URL 을 보내지 않기(실제 창에 영향 없음).
-  if let d = ProcessInfo.processInfo.environment["BOTCHAT_CHATS_DIR"], !d.isEmpty { CHATS_DIR = d }
+  if let d = ProcessInfo.processInfo.environment["AGENTDM_CHATS_DIR"], !d.isEmpty { CHATS_DIR = d }
   exit(cli(Array(argv.dropFirst())))
 }
 
@@ -361,7 +361,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
   var window: NSWindow?
   var busy = 0
   var handled = false
-  var quietLaunch = ProcessInfo.processInfo.environment["BOTCHAT_QUIET_LAUNCH"] == "1"
+  var quietLaunch = ProcessInfo.processInfo.environment["AGENTDM_QUIET_LAUNCH"] == "1"
 
   func applicationDidFinishLaunching(_ n: Notification) {
     MainWatchdog.start()
@@ -376,7 +376,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
       [UNNotificationCategory(identifier: CATEGORY, actions: [reply], intentIdentifiers: [], options: [])])
     // 시험 하네스(별도 번들 사본)는 알림 권한을 묻지 않고, 창은 하네스가 띄운다.
     if Harness.on { Harness.start(); return }
-    // 확인용 캡처(BOTCHAT_CAPTURE_DIR): 마법사 각 단계와 채팅 한 번 왕복을 창 캡처로 남긴다(사용자 입력 없이).
+    // 확인용 캡처(AGENTDM_CAPTURE_DIR): 마법사 각 단계와 채팅 한 번 왕복을 창 캡처로 남긴다(사용자 입력 없이).
     if Capture.on { handled = true; Capture.start(); return }
     Deploy.startMonitor()
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, err in
@@ -448,7 +448,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     c.title = title; c.body = body; c.sound = .default
     // 첨부는 알림 센터가 파일을 옮겨 가므로 임시 복사본을 준다.
     if let image, FileManager.default.fileExists(atPath: image) {
-      let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("botchat-\(UUID().uuidString).\((image as NSString).pathExtension)")
+      let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("agentdm-\(UUID().uuidString).\((image as NSString).pathExtension)")
       do {
         try FileManager.default.copyItem(at: URL(fileURLWithPath: image), to: tmp)
         c.attachments = [try UNNotificationAttachment(identifier: "image", url: tmp, options: nil)]
@@ -480,7 +480,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
       w.isReleasedWhenClosed = false
       w.contentView = NSHostingView(rootView: RootView(store: store))
       w.center()
-      w.setFrameAutosaveName("BotChatMain")
+      w.setFrameAutosaveName("AgentDMMain")
       w.delegate = self
       window = w
     }
@@ -488,8 +488,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     // "@" 자동완성 하네스: 앞으로 띄우지 않는다(하네스가 맨 뒤로 둔다).
     if Harness.atc { return }
     // 시험(성능 측정·캡처 하네스 등): 다른 앱의 포커스를 뺏지 않고 창만 띄운다(사용자 키 입력이 섞이지 않게).
-    if Harness.on || ProcessInfo.processInfo.environment["BOTCHAT_NO_ACTIVATE"] == "1" { window?.orderFront(nil); return }
-    // 재빌드 후 재실행(open -g --env BOTCHAT_QUIET_LAUNCH=1): 첫 창만 포커스를 뺏지 않고 띄운다(이후 클릭·알림은 평소대로).
+    if Harness.on || ProcessInfo.processInfo.environment["AGENTDM_NO_ACTIVATE"] == "1" { window?.orderFront(nil); return }
+    // 재빌드 후 재실행(open -g --env AGENTDM_QUIET_LAUNCH=1): 첫 창만 포커스를 뺏지 않고 띄운다(이후 클릭·알림은 평소대로).
     if quietLaunch { quietLaunch = false; window?.orderFront(nil); return }
     window?.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
@@ -522,7 +522,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     win.contentMinSize = NSSize(width: m, height: SplitLayout.minHeight)
     var f = win.frame
     let cw = win.contentRect(forFrameRect: f).width
-    guard cw < m - 0.5, !Harness.on || ProcessInfo.processInfo.environment["BOTCHAT_STRESS_GROW"] == "1" else { return }
+    guard cw < m - 0.5, !Harness.on || ProcessInfo.processInfo.environment["AGENTDM_STRESS_GROW"] == "1" else { return }
     f.size.width += m - cw
     if f.maxX > vf.maxX { f.origin.x = max(vf.minX, vf.maxX - f.width) }
     win.setFrame(f, display: true, animate: false)
@@ -654,7 +654,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
 }
 
 // 시험(복사본 앱 캡처·CPU 측정): 창이 가려져 있어도 애니메이션을 계속 그린다.
-if ProcessInfo.processInfo.environment["BOTCHAT_ANIM_IGNORE_OCCLUSION"] == "1" { animIgnoreOcclusion = true }
+if ProcessInfo.processInfo.environment["AGENTDM_ANIM_IGNORE_OCCLUSION"] == "1" { animIgnoreOcclusion = true }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 // 알림 응답으로 다시 띄워졌을 때 놓치지 않도록 delegate 는 시작하자마자.

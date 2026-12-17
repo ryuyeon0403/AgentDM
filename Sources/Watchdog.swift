@@ -3,7 +3,7 @@
 // 계속 멈춰 있으면 30초마다 한 줄 더(메모리가 늘어나는지 보려고), 풀리면 'recovered after Ns'.
 // 처음 멈춘 순간에는 sample 로 메인 스레드 콜스택을 notify/hang-samples/(last.log 옆) 에 저장한다(30분에 한 번, 최근 5개만).
 // 2026-12-11: 15초 넘게 멈추면(풀릴 가망 없음 — 무한 레이아웃은 메모리만 늘린다) 샘플을 남긴 뒤 앱을 스스로 다시 띄운다
-// (open -g + BOTCHAT_QUIET_LAUNCH: 포커스를 뺏지 않음, 마지막 대화는 UserDefaults 'selected' 로 그대로 복귀).
+// (open -g + AGENTDM_QUIET_LAUNCH: 포커스를 뺏지 않음, 마지막 대화는 UserDefaults 'selected' 로 그대로 복귀).
 // 10분 안에 2번 넘게 다시 띄우게 되면 30분 동안 안전 모드(한 채팅 보기 · 반응·스레드 그리지 않음)로 띄운다.
 import Foundation
 import Darwin
@@ -12,7 +12,7 @@ import Darwin
 /// 값은 실행 동안 고정(처음 읽을 때 정해짐) — 화면 도중에 바뀌어 레이아웃을 흔들지 않게.
 enum SafeMode {
   static let untilKey = "safeModeUntil"
-  static let on: Bool = ProcessInfo.processInfo.environment["BOTCHAT_SAFE_MODE"] == "1"
+  static let on: Bool = ProcessInfo.processInfo.environment["AGENTDM_SAFE_MODE"] == "1"
     || UserDefaults.standard.double(forKey: untilKey) > Date().timeIntervalSince1970
 }
 
@@ -24,10 +24,10 @@ enum MainWatchdog {
   private static var tickets = 0
   private static var started = false
   /// 시험용: 이 시간(초) 넘게 멈추면 기록(기본 2초).
-  static var threshold: TimeInterval = Double(ProcessInfo.processInfo.environment["BOTCHAT_WATCHDOG_SEC"] ?? "") ?? 2
+  static var threshold: TimeInterval = Double(ProcessInfo.processInfo.environment["AGENTDM_WATCHDOG_SEC"] ?? "") ?? 2
   /// 이 시간(초) 넘게 멈추면 샘플 저장 뒤 스스로 재시작(기본 15초).
-  static var restartAfter: TimeInterval = Double(ProcessInfo.processInfo.environment["BOTCHAT_WATCHDOG_RESTART_SEC"] ?? "") ?? 15
-  /// last.log 옆 hang-samples/ (하네스는 BOTCHAT_LOG_PATH 옆).
+  static var restartAfter: TimeInterval = Double(ProcessInfo.processInfo.environment["AGENTDM_WATCHDOG_RESTART_SEC"] ?? "") ?? 15
+  /// last.log 옆 hang-samples/ (하네스는 AGENTDM_LOG_PATH 옆).
   static let sampleDir = (LOG_PATH as NSString).deletingLastPathComponent + "/hang-samples"
 
   /// 메인 스레드에서 상태가 바뀔 때 부른다(값만 복사 — 감시 스레드가 메인을 기다리지 않고 읽는다).
@@ -119,13 +119,13 @@ enum MainWatchdog {
     }
     d.synchronize()
     log(String(format: "watchdog: stalled %.0fs — restarting (%d in 10min%@) %@", stalled, times.count, safe ? ", safe mode 30min" : "", state()))
-    // 시험 하네스는 BOTCHAT_WATCHDOG_RESTART=1 일 때만 실제로 다시 띄운다(같은 BOTCHAT_* 환경으로).
-    if Harness.on && ProcessInfo.processInfo.environment["BOTCHAT_WATCHDOG_RESTART"] != "1" {
+    // 시험 하네스는 AGENTDM_WATCHDOG_RESTART=1 일 때만 실제로 다시 띄운다(같은 AGENTDM_* 환경으로).
+    if Harness.on && ProcessInfo.processInfo.environment["AGENTDM_WATCHDOG_RESTART"] != "1" {
       log("watchdog: harness — restart skipped"); return
     }
     var args = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.2; done; sleep 0.3; exec /usr/bin/open -g \"$@\"", "\(getpid())"]
-    var envs = ["BOTCHAT_QUIET_LAUNCH=1", "BOTCHAT_RESTARTED=1"]
-    for (k, v) in ProcessInfo.processInfo.environment where k.hasPrefix("BOTCHAT_") && !["BOTCHAT_QUIET_LAUNCH", "BOTCHAT_RESTARTED"].contains(k) {
+    var envs = ["AGENTDM_QUIET_LAUNCH=1", "AGENTDM_RESTARTED=1"]
+    for (k, v) in ProcessInfo.processInfo.environment where k.hasPrefix("AGENTDM_") && !["AGENTDM_QUIET_LAUNCH", "AGENTDM_RESTARTED"].contains(k) {
       envs.append("\(k)=\(v)")
     }
     for e in envs { args += ["--env", e] }

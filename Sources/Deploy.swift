@@ -1,6 +1,6 @@
 // 일감 배포 단계 배지(2026-12-09): 왼쪽 목록에서 Jira 키 채팅이 어디까지 배포됐는지 dev / fin / master.
 //   dev = origin/release/develop · fin = origin/release/final · master = origin/master
-//   저장소: config.json 의 deploy.repos (BOTCHAT_DEPLOY_REPOS 로 바꿀 수 있음, ':' 구분). 비어 있으면 끈다.
+//   저장소: config.json 의 deploy.repos (AGENTDM_DEPLOY_REPOS 로 바꿀 수 있음, ':' 구분). 비어 있으면 끈다.
 // 판정(저장소마다):
 //   일감 작업이 있다 = 어떤 ref(--all)에든 커밋 메시지에 KEY 가 든 커밋이 있다.
 //   단계 B 에 들어갔다 = origin/B 에 KEY 커밋이 있다  또는  <deploy.branchPrefix>KEY(로컬·origin) tip 이 origin/B 의 조상.
@@ -13,7 +13,7 @@ enum Deploy {
   static let stages = ["dev", "fin", "master"]
   static let branches = ["dev": "release/develop", "fin": "release/final", "master": "master"]
   static var repos: [String] {
-    if let r = ProcessInfo.processInfo.environment["BOTCHAT_DEPLOY_REPOS"], !r.isEmpty { return r.split(separator: ":").map(String.init) }
+    if let r = ProcessInfo.processInfo.environment["AGENTDM_DEPLOY_REPOS"], !r.isEmpty { return r.split(separator: ":").map(String.init) }
     return Config.shared.deploy.repos.map { ($0 as NSString).expandingTildeInPath }
   }
   static var cachePath: String { CHATS_DIR + "/deploy.json" }

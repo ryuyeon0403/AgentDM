@@ -6,4 +6,4 @@ H="${0:A:h}"
 if [[ -n "${4:-}" && "$4" != *,* ]]; then
   exec "$H/chat.sh" new "$4" "${2:-}" "" "${3:-}"
 fi
-exec "$H/chat.sh" notify "${1:-BotChat}" "${2:-}" "${3:-}"
+exec "$H/chat.sh" notify "${1:-AgentDM}" "${2:-}" "${3:-}"

@@ -6,9 +6,9 @@ set -u
 H="${0:A:h}/.."
 HOME_DIR="$1"; OUT="$2"; ASK="${3:-안녕! 한 문장으로 너를 소개해 줘.}"
 rm -rf "$HOME_DIR" "$OUT"; mkdir -p "$OUT/requests"
-EXTRA=(); [[ -n "${BOTCHAT_CLAUDE_BIN:-}" ]] && EXTRA=(--env BOTCHAT_CLAUDE_BIN="$BOTCHAT_CLAUDE_BIN")
-open -g -n "${EXTRA[@]}" --env BOTCHAT_HOME="$HOME_DIR" --env BOTCHAT_CAPTURE_DIR="$OUT" --env BOTCHAT_CAPTURE_ASK="$ASK" \
-  ${BOTCHAT_CAPTURE_SECOND:+--env "BOTCHAT_CAPTURE_SECOND=$BOTCHAT_CAPTURE_SECOND"} "$H/build/BotChat.app"
+EXTRA=(); [[ -n "${AGENTDM_CLAUDE_BIN:-}" ]] && EXTRA=(--env AGENTDM_CLAUDE_BIN="$AGENTDM_CLAUDE_BIN")
+open -g -n "${EXTRA[@]}" --env AGENTDM_HOME="$HOME_DIR" --env AGENTDM_CAPTURE_DIR="$OUT" --env AGENTDM_CAPTURE_ASK="$ASK" \
+  ${AGENTDM_CAPTURE_SECOND:+--env "AGENTDM_CAPTURE_SECOND=$AGENTDM_CAPTURE_SECOND"} "$H/build/AgentDM.app"
 end=$((SECONDS + 600))
 sleep 3
 while (( SECONDS < end )); do
@@ -17,7 +17,7 @@ while (( SECONDS < end )); do
     screencapture -x -o -l "$wid" "$png" 2>/dev/null
     rm -f "$r"
   done
-  pgrep -f "$H/build/BotChat.app/Contents/MacOS/botchat" >/dev/null || pgrep -f "BotChat.app/Contents/MacOS/botchat" >/dev/null || break
+  pgrep -f "$H/build/AgentDM.app/Contents/MacOS/agentdm" >/dev/null || pgrep -f "AgentDM.app/Contents/MacOS/agentdm" >/dev/null || break
   sleep 0.5
 done
 cat "$OUT/capture.log"

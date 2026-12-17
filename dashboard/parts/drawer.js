@@ -18,7 +18,7 @@
   };
   const $ = id => document.getElementById(id);
   const el = $('drawer');
-  const D = {current: null, onOpen: null, onClose: null, jira: ((window.BOTCHAT && window.BOTCHAT.jiraSite) ? window.BOTCHAT.jiraSite.replace(/\/$/, '') + '/browse/' : ''), STATUS, ICON, INFO};
+  const D = {current: null, onOpen: null, onClose: null, jira: ((window.AGENTDM && window.AGENTDM.jiraSite) ? window.AGENTDM.jiraSite.replace(/\/$/, '') + '/browse/' : ''), STATUS, ICON, INFO};
 
   D.open = function (t) {
     // 실제 데이터(t.as/t.to/t.comments/t.attachments/t.reporter)가 있으면 그것, 없으면 예시(INFO)
@@ -33,7 +33,7 @@
     $('dPrio').textContent = t.prio;
     $('dEx').textContent = t.example ? '예시 일감' : real ? (t.statusName || '') : '설명·댓글 예시';
     $('dEx').style.display = $('dEx').textContent ? '' : 'none';
-    $('dPeople').textContent = `${(window.BOTCHAT && window.BOTCHAT.ownerName) || '나'} / ${inf.reporter || '—'}`;
+    $('dPeople').textContent = `${(window.AGENTDM && window.AGENTDM.ownerName) || '나'} / ${inf.reporter || '—'}`;
     const old = t.oldAfter != null ? t.age >= t.oldAfter : t.age > 10;
     $('dDate').innerHTML = `${t.created} / ${t.updated}` + (old ? ` <span class="dw-old">· ${t.age}일째</span>` : '');
     ['develop', 'final', 'master'].forEach((d, i) => {
@@ -48,7 +48,7 @@
       || '<div class="dw-empty">댓글 없음</div>';
     $('dAtt').innerHTML = Array.from({length: Math.max(1, inf.att || 0)}, (_, i) => `<div title="${(inf.attNames || [])[i] || ''}">${inf.att ? ((inf.attNames || [])[i] || '이미지 ' + (i + 1)).slice(0, 14) : '첨부 없음'}</div>`).join('');
     $('dJira').href = t.url || (D.jira + t.key);
-    $('dChat').href = 'botchat://open?key=' + encodeURIComponent(t.key) + '&title=' + encodeURIComponent(t.title || '') + '&url=' + encodeURIComponent(t.url || D.jira + t.key);
+    $('dChat').href = 'agentdm://open?key=' + encodeURIComponent(t.key) + '&title=' + encodeURIComponent(t.title || '') + '&url=' + encodeURIComponent(t.url || D.jira + t.key);
     el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); document.body.classList.add('dopen');
     D.onOpen && D.onOpen(t);
   };

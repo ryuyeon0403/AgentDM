@@ -2,7 +2,7 @@
 
 [한국어](features.md) · [README](../README.md)
 
-BotChat is a macOS app for working alongside your own character bot in a chat window. The bot answers through the Claude Code CLI (`claude`) on your Mac.
+AgentDM is a macOS app for working alongside your own character bot in a chat window. The bot answers through the Claude Code CLI (`claude`) on your Mac.
 All screenshots use sample data: a made-up project called "Moonlight Garden", a bot named Luna and an owner named Minji. The app UI is in Korean.
 
 - [Side-by-side chats](#side-by-side-chats)

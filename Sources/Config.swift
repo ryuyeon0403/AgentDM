@@ -1,7 +1,7 @@
 // 사용자 데이터 위치와 설정(config.json).
 //
-// 데이터 폴더(BOTCHAT_HOME 으로 바꿀 수 있다 — 시험할 때 실제 폴더 대신 임시 폴더를 쓰려고):
-//   ~/Library/Application Support/BotChat/
+// 데이터 폴더(AGENTDM_HOME 으로 바꿀 수 있다 — 시험할 때 실제 폴더 대신 임시 폴더를 쓰려고):
+//   ~/Library/Application Support/AgentDM/
 //     config.json          앱 설정(이 파일의 AppConfig)
 //     bot/                 봇 홈 — claude 를 여기서 실행한다
 //       SOUL.md            캐릭터(이름·호칭·말투·성격·하지 말 것)
@@ -14,8 +14,8 @@
 import Foundation
 
 let DATA_DIR: String = {
-  if let h = ProcessInfo.processInfo.environment["BOTCHAT_HOME"], !h.isEmpty { return (h as NSString).expandingTildeInPath }
-  return NSHomeDirectory() + "/Library/Application Support/BotChat"
+  if let h = ProcessInfo.processInfo.environment["AGENTDM_HOME"], !h.isEmpty { return (h as NSString).expandingTildeInPath }
+  return NSHomeDirectory() + "/Library/Application Support/AgentDM"
 }()
 let BOT_HOME = DATA_DIR + "/bot"
 let CONFIG_PATH = DATA_DIR + "/config.json"
@@ -23,7 +23,7 @@ let CONFIG_PATH = DATA_DIR + "/config.json"
 /// 설정 파일 한 벌. 모르는 키는 그대로 둔다(나중 판에서 생긴 값을 지우지 않게).
 struct AppConfig: Codable, Equatable {
   /// 화면에 보이는 앱 이름(번들 이름은 build.sh 의 APP_NAME).
-  var appName = "BotChat"
+  var appName = "AgentDM"
   /// 봇 이름(화면·알림).
   var botName = "Bot"
   /// 봇이 나를 부르는 호칭.
@@ -176,7 +176,7 @@ enum BotHome {
     installChatTool()
   }
 
-  /// bot/bin/chat.sh: 이 앱 실행 파일을 --cli 로 부른다. 데이터 위치(BOTCHAT_HOME)를 함께 넘긴다.
+  /// bot/bin/chat.sh: 이 앱 실행 파일을 --cli 로 부른다. 데이터 위치(AGENTDM_HOME)를 함께 넘긴다.
   static func installChatTool() {
     guard let exe = Bundle.main.executablePath else { return }
     let q = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
@@ -186,7 +186,7 @@ enum BotHome {
     #   chat.sh post <KEY> "<text>" [--image <path>]... [--thread <id>]   채팅에 글 올리기
     #   chat.sh status <KEY> working "<지금 하는 일>" | idle               진행 표시
     #   chat.sh help                                                      전체 사용법
-    export BOTCHAT_HOME=\(q(DATA_DIR))
+    export AGENTDM_HOME=\(q(DATA_DIR))
     exec \(q(exe)) --cli "$@"
 
     """

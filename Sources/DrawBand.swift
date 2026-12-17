@@ -308,7 +308,7 @@ enum DrawGen {
   static var running = false
   static var lastStart = Date.distantPast
   static let script = DATA_DIR + "/draw/gen.py"
-  static var disabled: Bool { ProcessInfo.processInfo.environment["BOTCHAT_NO_DRAWGEN"] == "1" }
+  static var disabled: Bool { ProcessInfo.processInfo.environment["AGENTDM_NO_DRAWGEN"] == "1" }
 
   static func visibleTick() {
     guard !running, !disabled, DrawPlayer.ready.count < 2, Date().timeIntervalSince(lastStart) >= 20,

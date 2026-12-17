@@ -1,17 +1,17 @@
 #!/bin/zsh
-# BotChat.app 빌드 · 서명 · 등록.   사용법: ./build.sh
-#   APP_NAME   앱 이름(기본 BotChat)               BUNDLE_ID  번들 ID(기본 dev.botchat.app)
+# AgentDM.app 빌드 · 서명 · 등록.   사용법: ./build.sh
+#   APP_NAME   앱 이름(기본 AgentDM)               BUNDLE_ID  번들 ID(기본 dev.agentdm.app)
 #   SIGN_ID    코드 서명 인증서(기본 '-' = ad-hoc)  OUT_DIR    .app 을 만들 폴더(기본 ./build)
 #   RELEASE=1  배포용: 글꼴 라이선스 원문(fonts/OFL.txt)도 번들에 넣는다
 # ad-hoc 서명이면 macOS 알림 권한이 거부될 수 있다(채팅은 그대로 된다). 알림까지 쓰려면 개발자 인증서로 SIGN_ID 를 주자.
 set -euo pipefail
 H="${0:A:h}"; cd "$H"
-APP_NAME="${APP_NAME:-BotChat}"
-BUNDLE_ID="${BUNDLE_ID:-dev.botchat.app}"
+APP_NAME="${APP_NAME:-AgentDM}"
+BUNDLE_ID="${BUNDLE_ID:-dev.agentdm.app}"
 SIGN_ID="${SIGN_ID:--}"
 OUT_DIR="${OUT_DIR:-$H/build}"
 APP="$OUT_DIR/$APP_NAME.app"
-EXE="botchat"
+EXE="agentdm"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/scripts" "$APP/Contents/Resources/dashboard/parts"

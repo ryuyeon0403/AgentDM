@@ -1,16 +1,16 @@
-// 확인용 캡처 모드(BOTCHAT_CAPTURE_DIR=<폴더>). 사용자의 키보드·마우스·클립보드를 쓰지 않는다.
+// 확인용 캡처 모드(AGENTDM_CAPTURE_DIR=<폴더>). 사용자의 키보드·마우스·클립보드를 쓰지 않는다.
 //   창은 모든 창 뒤(바탕화면 층)에 띄우고 포커스를 뺏지 않는다. 앱은 화면을 직접 캡처하지 않는다(권한 팝업 방지):
 //   찍을 때 창 번호를 요청 파일로 남기면 바깥 셸(scripts/capture-run.sh)이 screencapture -l <창 번호> 로 찍는다.
 //   1) 마법사 6단계: 예시 값으로 채운 뒤 단계마다 실제 상태 검사를 기다렸다가 찍는다.
-//   2) 마법사 완료 → 채팅 창에서 BOTCHAT_CAPTURE_ASK(짧은 질문)를 실제 claude 로 보내고, 답 쓰는 중·끝난 뒤를 찍는다.
-//      BOTCHAT_CAPTURE_SECOND 가 있으면 두 번째 질문(--resume 확인)도.
+//   2) 마법사 완료 → 채팅 창에서 AGENTDM_CAPTURE_ASK(짧은 질문)를 실제 claude 로 보내고, 답 쓰는 중·끝난 뒤를 찍는다.
+//      AGENTDM_CAPTURE_SECOND 가 있으면 두 번째 질문(--resume 확인)도.
 //   결과: <폴더>/wizard-N-*.png · chat-*.png · capture.log
 import AppKit
 
 enum Capture {
   static let env = ProcessInfo.processInfo.environment
-  static var on: Bool { !(env["BOTCHAT_CAPTURE_DIR"] ?? "").isEmpty }
-  static var dir: String { env["BOTCHAT_CAPTURE_DIR"] ?? "" }
+  static var on: Bool { !(env["AGENTDM_CAPTURE_DIR"] ?? "").isEmpty }
+  static var dir: String { env["AGENTDM_CAPTURE_DIR"] ?? "" }
   static var report: [String] = []
 
   static func note(_ s: String) {
@@ -67,8 +67,8 @@ enum Capture {
     hide(sw.window)
     sw.window?.setFrame(NSRect(x: 0, y: 0, width: 900, height: 660), display: true)
     // 1) 예시 캐릭터
-    m.draft.botName = env["BOTCHAT_CAPTURE_BOT"] ?? "Luna"
-    m.draft.ownerName = env["BOTCHAT_CAPTURE_OWNER"] ?? "테스터"
+    m.draft.botName = env["AGENTDM_CAPTURE_BOT"] ?? "Luna"
+    m.draft.ownerName = env["AGENTDM_CAPTURE_OWNER"] ?? "테스터"
     m.applyPreset(.friend)
     m.avatarId = "cat"
     m.jiraSite = "https://example.atlassian.net"
@@ -109,7 +109,7 @@ enum Capture {
     let store = App.shared.store
     wait(3, until: { store.selected != nil && !store.tickets.isEmpty }) {
       guard let key = store.selected else { note("채팅 없음"); NSApp.terminate(nil); return }
-      let ask = env["BOTCHAT_CAPTURE_ASK"] ?? "안녕! 한 문장으로 너를 소개해 줘."
+      let ask = env["AGENTDM_CAPTURE_ASK"] ?? "안녕! 한 문장으로 너를 소개해 줘."
       note("채팅 \(key) 에 보냄: \(ask)")
       var finished = false
       ChatRunner.shared.onFinish = { k in if k == key { finished = true } }
@@ -122,7 +122,7 @@ enum Capture {
               shot(w, "chat-2-roundtrip") {
                 for m in Chats.read(key) { note("[\(m.from)\(m.kind.isEmpty ? "" : "/\(m.kind)")] \(m.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }
                 note("세션: \(Chats.meta(key)["claudeSession"] ?? "-")")
-                if env["BOTCHAT_CAPTURE_SECOND"] != nil { second(key, w) } else { NSApp.terminate(nil) }
+                if env["AGENTDM_CAPTURE_SECOND"] != nil { second(key, w) } else { NSApp.terminate(nil) }
               }
             }
           }
@@ -135,7 +135,7 @@ enum Capture {
   @MainActor static func second(_ key: String, _ w: NSWindow?) {
     var finished = false
     ChatRunner.shared.onFinish = { k in if k == key { finished = true } }
-    ownerSays(key, env["BOTCHAT_CAPTURE_SECOND"] ?? "방금 내가 뭐라고 물었지?")
+    ownerSays(key, env["AGENTDM_CAPTURE_SECOND"] ?? "방금 내가 뭐라고 물었지?")
     wait(240, until: { finished }) {
       DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
         if let last = Chats.read(key).last { note("[\(last.from)] \(last.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }

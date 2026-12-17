@@ -1,4 +1,4 @@
-# BotChat (가칭)
+# AgentDM
 
 나만의 캐릭터 봇과 채팅하며 일하는 macOS 앱. 봇은 이 Mac 의 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview)(`claude` 명령)로 답합니다.
 
@@ -32,15 +32,15 @@ A macOS chat app for working with your own character bot, powered by your local 
 요구: macOS 14 이상, Xcode 명령줄 도구(`xcode-select --install`), Claude Code.
 
 ```sh
-git clone <this repo> botchat && cd botchat
-./build.sh                       # → build/BotChat.app (ad-hoc 서명)
-cp -R build/BotChat.app /Applications/
-open /Applications/BotChat.app
+git clone https://github.com/ryuyeon0403/AgentDM.git && cd AgentDM
+./build.sh                       # → build/AgentDM.app (ad-hoc 서명)
+cp -R build/AgentDM.app /Applications/
+open /Applications/AgentDM.app
 ```
 
 `APP_NAME`, `BUNDLE_ID`, `SIGN_ID`(코드 서명 인증서) 환경 변수로 이름·번들 ID·서명을 바꿀 수 있습니다. ad-hoc 서명이면 macOS 알림이 막힐 수 있어요(채팅은 됩니다).
 
-Requires macOS 14+, Xcode command line tools and Claude Code. `./build.sh` builds `build/BotChat.app`.
+Requires macOS 14+, Xcode command line tools and Claude Code. `./build.sh` builds `build/AgentDM.app`.
 
 ## 첫 실행 / First run
 
@@ -60,14 +60,14 @@ The wizard walks through character setup and checks Claude / Codex / GitHub / MC
 ## 데이터 위치 / Data
 
 ```
-~/Library/Application Support/BotChat/
+~/Library/Application Support/AgentDM/
   config.json              앱 설정(봇 이름, 호칭, 엔진 권한, Jira, 배포 저장소)
   bot/                     봇 홈 — claude 를 여기서 실행
     SOUL.md  MEMORY.md  skills/  avatar.png  bin/chat.sh
   chats/                   대화(<KEY>.jsonl · <KEY>.meta.json · <KEY>.status)
 ```
 
-`BOTCHAT_HOME=<폴더>` 로 다른 폴더를 쓸 수 있습니다(시험용).
+`AGENTDM_HOME=<폴더>` 로 다른 폴더를 쓸 수 있습니다(시험용).
 
 ## 연결 안내 / Connections
 

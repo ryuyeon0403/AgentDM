@@ -5,7 +5,7 @@
 *.dSYM/
 .DS_Store
 
-# 사용자 데이터(실수로 저장소 안에 BOTCHAT_HOME 을 잡았을 때)
+# 사용자 데이터(실수로 저장소 안에 AGENTDM_HOME 을 잡았을 때)
 /chats/
 /bot/
 /dashboard/data/

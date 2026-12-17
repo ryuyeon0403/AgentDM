@@ -40,7 +40,7 @@ final class UsageMonitor: ObservableObject {
       let p = Process()
       p.executableURL = URL(fileURLWithPath: "/bin/zsh")
       p.arguments = ["-c", "\"\(SCRIPTS_DIR)/cli-status.sh\" usage"]
-      p.environment = Shell.childEnv(["BOTCHAT_BOT_HOME": BOT_HOME])
+      p.environment = Shell.childEnv(["AGENTDM_BOT_HOME": BOT_HOME])
       let pipe = Pipe()
       p.standardOutput = pipe
       p.standardError = FileHandle.nullDevice

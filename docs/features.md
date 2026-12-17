@@ -2,7 +2,7 @@
 
 [English](features.en.md) · [README](../README.md)
 
-BotChat 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇은 이 Mac 의 Claude Code(`claude` 명령)로 답합니다.
+AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇은 이 Mac 의 Claude Code(`claude` 명령)로 답합니다.
 아래 스크린샷은 모두 예시 데이터(가상의 프로젝트 '달빛 정원', 봇 Luna, 호칭 민지)로 찍었습니다.
 
 - [여러 채팅 나란히 보기](#여러-채팅-나란히-보기)

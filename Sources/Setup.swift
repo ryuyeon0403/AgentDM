@@ -91,7 +91,7 @@ enum Checks {
 enum TerminalLauncher {
   /// 명령들을 새 Terminal 창에서 실행한다. 끝나면 셸을 그대로 열어 둔다.
   static func run(_ title: String, _ commands: [String], cwd: String = BOT_HOME) {
-    let dir = NSTemporaryDirectory() + "botchat-terminal"
+    let dir = NSTemporaryDirectory() + "agentdm-terminal"
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     let p = "\(dir)/\(title.replacingOccurrences(of: " ", with: "-")).command"
     let q = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }

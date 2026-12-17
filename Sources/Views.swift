@@ -860,7 +860,7 @@ struct ColumnsView: View {
 
 /// 대화창에 한 번에 그리는 줄 수(그보다 오래된 것은 '이전 대화 더 보기'로). 목록이 Lazy 가 아니어서 상한을 둔다.
 /// 2026-12-11: 목록이 Lazy 가 아니게 된 뒤(멈춤 수정) 대화 전환·창 크기 변경 때 모든 줄을 재므로 40줄로 줄였다(하네스 측정).
-let CHAT_TAIL_LINES = Int(ProcessInfo.processInfo.environment["BOTCHAT_TAIL_LINES"] ?? "") ?? 40
+let CHAT_TAIL_LINES = Int(ProcessInfo.processInfo.environment["AGENTDM_TAIL_LINES"] ?? "") ?? 40
 
 struct ChatView: View {
   @ObservedObject var store: Store

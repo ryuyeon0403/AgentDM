@@ -1,24 +1,24 @@
-// 시험 하네스(멈춤 재현·측정용). BOTCHAT_STRESS=1 일 때만 동작한다 — 평소 앱에는 영향 없음.
-//   BOTCHAT_STRESS=1                 켜기(창을 거의 투명·클릭 통과로 띄우고 포커스를 뺏지 않는다)
-//   BOTCHAT_STRESS_EVERY=<초>        대화 전환 간격(기본 1.0)
-//   BOTCHAT_STRESS_KEYS=K1,K2,...    돌아가며 열 대화(없으면 이미지·줄이 많은 순 8개)
-//   BOTCHAT_STRESS_HB=<파일>         메인 스레드 심박(0.25초마다 시각을 쓴다 — 밖에서 멈춤 감지)
-//   BOTCHAT_STRESS_STALL=<초>        10초 뒤 메인 스레드를 일부러 막는다(watchdog 확인)
-//   BOTCHAT_STRESS_COLUMNS=<N>       여러 열 보기로 N열을 띄우고, 전환 간격마다 열 하나를 다른 대화로 바꾸며 모든 열을 스크롤
-//   BOTCHAT_STRESS_FRACTIONS=a,b,c   열 비율 · BOTCHAT_STRESS_SIDEBAR=<pt> 목록 폭(구분선을 끈 것처럼). 부하 중엔 매번 무작위로 바꾼다.
-//   BOTCHAT_CAPTURE_SIZES=WxH,WxH,.. 캡처 모드에서 창 크기를 차례로 바꾸며 단계마다 <png 이름>-<i>.png 로 찍는다.
-//   BOTCHAT_CAPTURE=<png>            BOTCHAT_CAPTURE_AFTER(기본 6)초 뒤 창 캡처를 요청(<png>.req 에 창 번호 — 바깥 셸이 screencapture -l 로 찍는다). 이때 창은 불투명하되
+// 시험 하네스(멈춤 재현·측정용). AGENTDM_STRESS=1 일 때만 동작한다 — 평소 앱에는 영향 없음.
+//   AGENTDM_STRESS=1                 켜기(창을 거의 투명·클릭 통과로 띄우고 포커스를 뺏지 않는다)
+//   AGENTDM_STRESS_EVERY=<초>        대화 전환 간격(기본 1.0)
+//   AGENTDM_STRESS_KEYS=K1,K2,...    돌아가며 열 대화(없으면 이미지·줄이 많은 순 8개)
+//   AGENTDM_STRESS_HB=<파일>         메인 스레드 심박(0.25초마다 시각을 쓴다 — 밖에서 멈춤 감지)
+//   AGENTDM_STRESS_STALL=<초>        10초 뒤 메인 스레드를 일부러 막는다(watchdog 확인)
+//   AGENTDM_STRESS_COLUMNS=<N>       여러 열 보기로 N열을 띄우고, 전환 간격마다 열 하나를 다른 대화로 바꾸며 모든 열을 스크롤
+//   AGENTDM_STRESS_FRACTIONS=a,b,c   열 비율 · AGENTDM_STRESS_SIDEBAR=<pt> 목록 폭(구분선을 끈 것처럼). 부하 중엔 매번 무작위로 바꾼다.
+//   AGENTDM_CAPTURE_SIZES=WxH,WxH,.. 캡처 모드에서 창 크기를 차례로 바꾸며 단계마다 <png 이름>-<i>.png 로 찍는다.
+//   AGENTDM_CAPTURE=<png>            AGENTDM_CAPTURE_AFTER(기본 6)초 뒤 창 캡처를 요청(<png>.req 에 창 번호 — 바깥 셸이 screencapture -l 로 찍는다). 이때 창은 불투명하되
 //                                    바탕화면 층(모든 창 뒤)에 두어 화면을 가리지도 포커스를 뺏지도 않는다. 캡처하면 부하는 멈춘다.
-//   BOTCHAT_MSGDEL_CMD=<파일>        (BOTCHAT_ATC_HARNESS 와 함께) 메시지 삭제 시험 명령 파일 — msgdelStart 참고
-//   BOTCHAT_MSGDEL_DELAY=<초>        메시지 삭제가 파일을 읽은 뒤 그만큼 멈춘다(그 사이 덧붙인 줄이 사라지지 않는지 확인용, Store.deleteMessages)
-// 오너가 쓰는 앱과 섞이지 않게: 별도 번들 ID 사본 + BOTCHAT_CHATS_DIR(별도 데이터) + BOTCHAT_LOG_PATH 로 띄운다.
+//   AGENTDM_MSGDEL_CMD=<파일>        (AGENTDM_ATC_HARNESS 와 함께) 메시지 삭제 시험 명령 파일 — msgdelStart 참고
+//   AGENTDM_MSGDEL_DELAY=<초>        메시지 삭제가 파일을 읽은 뒤 그만큼 멈춘다(그 사이 덧붙인 줄이 사라지지 않는지 확인용, Store.deleteMessages)
+// 오너가 쓰는 앱과 섞이지 않게: 별도 번들 ID 사본 + AGENTDM_CHATS_DIR(별도 데이터) + AGENTDM_LOG_PATH 로 띄운다.
 import AppKit
 
 enum Harness {
   static let env = ProcessInfo.processInfo.environment
-  static var on: Bool { env["BOTCHAT_STRESS"] == "1" }
-  /// BOTCHAT_ATC_HARNESS=1: "@" 자동완성 시험(불투명 채팅 창, 다른 창들 뒤 · 활성화·포커스 없음).
-  static var atc: Bool { on && env["BOTCHAT_ATC_HARNESS"] == "1" }
+  static var on: Bool { env["AGENTDM_STRESS"] == "1" }
+  /// AGENTDM_ATC_HARNESS=1: "@" 자동완성 시험(불투명 채팅 창, 다른 창들 뒤 · 활성화·포커스 없음).
+  static var atc: Bool { on && env["AGENTDM_ATC_HARNESS"] == "1" }
   private static var timer: Timer?
   private static var step = 0
 
@@ -29,29 +29,29 @@ enum Harness {
 
   static func start() {
     guard on else { return }
-    if env["BOTCHAT_DASH_HARNESS"] == "1" { dashStart(); return }
+    if env["AGENTDM_DASH_HARNESS"] == "1" { dashStart(); return }
     if atc { atcStart(); return }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-      // BOTCHAT_APPEARANCE=light|dark: 이 프로세스만 라이트/다크로(캡처 확인용, 시스템 설정은 그대로).
-      if let ap = env["BOTCHAT_APPEARANCE"] { NSApp.appearance = NSAppearance(named: ap == "light" ? .aqua : .darkAqua) }
-      // BOTCHAT_HOVER_MSG=<uid>: 그 메시지를 마우스 올린 모습(동작 막대)으로 · BOTCHAT_OPEN_THREAD=<KEY>:<uid>: 스레드를 연 채로.
-      forceHoverMsg = env["BOTCHAT_HOVER_MSG"]
-      if let t = env["BOTCHAT_OPEN_THREAD"], let c = t.firstIndex(of: ":") { forceThread = (String(t[..<c]), String(t[t.index(after: c)...])) }
+      // AGENTDM_APPEARANCE=light|dark: 이 프로세스만 라이트/다크로(캡처 확인용, 시스템 설정은 그대로).
+      if let ap = env["AGENTDM_APPEARANCE"] { NSApp.appearance = NSAppearance(named: ap == "light" ? .aqua : .darkAqua) }
+      // AGENTDM_HOVER_MSG=<uid>: 그 메시지를 마우스 올린 모습(동작 막대)으로 · AGENTDM_OPEN_THREAD=<KEY>:<uid>: 스레드를 연 채로.
+      forceHoverMsg = env["AGENTDM_HOVER_MSG"]
+      if let t = env["AGENTDM_OPEN_THREAD"], let c = t.firstIndex(of: ":") { forceThread = (String(t[..<c]), String(t[t.index(after: c)...])) }
       App.shared.showWindow(nil)
       NSApp.setActivationPolicy(.accessory)   // Dock 에도 나오지 않게
-      let capture = env["BOTCHAT_CAPTURE"]
+      let capture = env["AGENTDM_CAPTURE"]
       if let w = App.shared.window {
-        // BOTCHAT_CAPTURE_GHOST=1: 캡처도 거의 투명·클릭 통과 창으로(가려지지 않아 화면 갱신이 줄지 않는다).
-        let ghost = capture == nil || env["BOTCHAT_CAPTURE_GHOST"] == "1"
+        // AGENTDM_CAPTURE_GHOST=1: 캡처도 거의 투명·클릭 통과 창으로(가려지지 않아 화면 갱신이 줄지 않는다).
+        let ghost = capture == nil || env["AGENTDM_CAPTURE_GHOST"] == "1"
         w.alphaValue = ghost ? 0.02 : 1   // 화면 밖 좌표 + 거의 투명(레이아웃은 그대로 돈다)
         w.ignoresMouseEvents = true
         if !ghost { w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow))) }  // 모든 창 뒤
-        let cw = Double(env["BOTCHAT_CAPTURE_W"] ?? "") ?? 1040, ch = Double(env["BOTCHAT_CAPTURE_H"] ?? "") ?? 700
+        let cw = Double(env["AGENTDM_CAPTURE_W"] ?? "") ?? 1040, ch = Double(env["AGENTDM_CAPTURE_H"] ?? "") ?? 700
         w.setFrame(NSRect(x: capture == nil ? offX : 0, y: 0, width: capture == nil ? 1040 : cw, height: capture == nil ? 700 : ch), display: true)
       }
       let s = App.shared.store
       let keys: [String] = {
-        if let k = env["BOTCHAT_STRESS_KEYS"], !k.isEmpty { return k.split(separator: ",").map(String.init) }
+        if let k = env["AGENTDM_STRESS_KEYS"], !k.isEmpty { return k.split(separator: ",").map(String.init) }
         func weight(_ k: String) -> Int {
           var w = 0
           for m in Chats.read(k) { w += 1 + m.images.count * 5 + (m.diff == nil ? 0 : 10) }
@@ -61,29 +61,29 @@ enum Harness {
         return scored.sorted { $0.1 > $1.1 }.prefix(8).map { $0.0 }
       }()
       log("harness keys=\(keys) frame=\(App.shared.window.map { NSStringFromRect($0.frame) } ?? "-")")
-      let ncol = Int(env["BOTCHAT_STRESS_COLUMNS"] ?? "") ?? 0
+      let ncol = Int(env["AGENTDM_STRESS_COLUMNS"] ?? "") ?? 0
       // 한 채팅 캡처: 지정한 첫 대화를 고른다(지난 실행의 열 보기·선택이 남아 있어도).
-      if ncol == 0, capture != nil, let k = keys.first, env["BOTCHAT_STRESS_KEYS"] != nil { s.multiColumn = false; s.selected = k }
+      if ncol == 0, capture != nil, let k = keys.first, env["AGENTDM_STRESS_KEYS"] != nil { s.multiColumn = false; s.selected = k }
       if ncol > 0 {
         s.columns = Array(keys.prefix(ncol)); s.selected = s.columns.first; s.multiColumn = true
-        if let f = env["BOTCHAT_STRESS_FRACTIONS"] {
+        if let f = env["AGENTDM_STRESS_FRACTIONS"] {
           let v = f.split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
           if v.count == s.columns.count { s.setColumnFractions(v) }
         }
         log("harness columns=\(s.columns) fractions=\(s.columnFractions.map { String(format: "%.2f", $0) })")
       }
-      if let sb = Double(env["BOTCHAT_STRESS_SIDEBAR"] ?? "") { s.sidebarWidth = CGFloat(sb) }
-      // BOTCHAT_STRESS_DRAGTEST=1: 구분선 뷰에 마우스 이벤트를 직접 보내(프로세스 안 — 실제 마우스·키 입력 아님) 드래그·더블클릭 확인.
-      if env["BOTCHAT_STRESS_DRAGTEST"] == "1" {
+      if let sb = Double(env["AGENTDM_STRESS_SIDEBAR"] ?? "") { s.sidebarWidth = CGFloat(sb) }
+      // AGENTDM_STRESS_DRAGTEST=1: 구분선 뷰에 마우스 이벤트를 직접 보내(프로세스 안 — 실제 마우스·키 입력 아님) 드래그·더블클릭 확인.
+      if env["AGENTDM_STRESS_DRAGTEST"] == "1" {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { dragTest(s) }
       }
       // 캡처 모드는 처음부터 부하(강제 스크롤·열 교체)를 돌리지 않는다 — 앱이 스스로 그린 모습만 찍는다.
       var stopped = capture != nil
       if let capture {
-        let after = Double(env["BOTCHAT_CAPTURE_AFTER"] ?? "") ?? 6
+        let after = Double(env["AGENTDM_CAPTURE_AFTER"] ?? "") ?? 6
         DispatchQueue.main.asyncAfter(deadline: .now() + after) {
           stopped = true   // 스크롤은 앱 자체(열마다 열릴 때 맨 아래로)에 맡긴다 — 직접 밀면 Lazy 어림 높이 위치로 가 빈 화면이 찍힌다
-          let sizes: [NSSize] = (env["BOTCHAT_CAPTURE_SIZES"] ?? "").split(separator: ",").compactMap { t in
+          let sizes: [NSSize] = (env["AGENTDM_CAPTURE_SIZES"] ?? "").split(separator: ",").compactMap { t in
             let p = t.split(separator: "x").compactMap { Double($0) }
             return p.count == 2 ? NSSize(width: p[0], height: p[1]) : nil
           }
@@ -115,8 +115,8 @@ enum Harness {
           }
         }
       }
-      let every = Double(env["BOTCHAT_STRESS_EVERY"] ?? "") ?? 1.0
-      let hb = env["BOTCHAT_STRESS_HB"]
+      let every = Double(env["AGENTDM_STRESS_EVERY"] ?? "") ?? 1.0
+      let hb = env["AGENTDM_STRESS_HB"]
       var last = Date.distantPast
       var tickN = 0
       let t = Timer(timeInterval: 0.25, repeats: true) { _ in
@@ -131,7 +131,7 @@ enum Harness {
           sv.contentView.scroll(to: NSPoint(x: 0, y: y)); sv.reflectScrolledClipView(sv.contentView)
           if tickN % 40 == 0 { log("harness scroll doc=\(Int(doc)) y=\(Int(y)) key=\(s.selected ?? "-")") }
         }
-        guard env["BOTCHAT_STRESS_OWNER"] != "1" else { return }
+        guard env["AGENTDM_STRESS_OWNER"] != "1" else { return }
         guard Date().timeIntervalSince(last) >= every, !keys.isEmpty else { return }
         last = Date()
         step += 1
@@ -149,16 +149,16 @@ enum Harness {
           s.selected = keys[step % keys.count]
         }
         // 가끔 창 크기를 바꾼다(오너가 창을 늘였다 줄이는 것처럼).
-        if step % 7 == 0, env["BOTCHAT_STRESS_SWEEP"] == nil, let w = App.shared.window {
+        if step % 7 == 0, env["AGENTDM_STRESS_SWEEP"] == nil, let w = App.shared.window {
           let wide = (step / 7) % 2 == 0
           w.setFrame(NSRect(x: offX, y: 0, width: wide ? 1280 : 900, height: wide ? 820 : 640), display: true)
         }
       }
       RunLoop.main.add(t, forMode: .common)
       timer = t
-      // BOTCHAT_STRESS_OWNER=1: 오너 상황 흉내 — 창 1676x1050, 처음엔 열 n-1개, 3초 뒤 마지막 KEY 를 ⌘클릭처럼 addColumn,
+      // AGENTDM_STRESS_OWNER=1: 오너 상황 흉내 — 창 1676x1050, 처음엔 열 n-1개, 3초 뒤 마지막 KEY 를 ⌘클릭처럼 addColumn,
       // 그 뒤 바깥 가로 스크롤을 좌우로 움직이고(창 밖 열 보기) 가끔 창을 늘였다 줄인다.
-      if env["BOTCHAT_STRESS_OWNER"] == "1", let w = App.shared.window {
+      if env["AGENTDM_STRESS_OWNER"] == "1", let w = App.shared.window {
         w.setFrame(NSRect(x: offX, y: 0, width: 1676, height: 1050), display: true)
         let last = s.columns.last
         if s.columns.count > 1 { s.columns = Array(s.columns.dropLast()); s.selected = s.columns.last }
@@ -180,8 +180,8 @@ enum Harness {
         }
         RunLoop.main.add(ot, forMode: .common)
       }
-      // BOTCHAT_STRESS_SWEEP=lo,hi,step: 실시간 창 크기 조절처럼 30ms마다 폭을 step 씩 lo..hi 왕복(높이도 조금씩).
-      if let sw = env["BOTCHAT_STRESS_SWEEP"] {
+      // AGENTDM_STRESS_SWEEP=lo,hi,step: 실시간 창 크기 조절처럼 30ms마다 폭을 step 씩 lo..hi 왕복(높이도 조금씩).
+      if let sw = env["AGENTDM_STRESS_SWEEP"] {
         let v = sw.split(separator: ",").compactMap { Double($0) }
         if v.count == 3 {
           var x = v[0], dir = 1.0, n = 0
@@ -195,19 +195,19 @@ enum Harness {
           RunLoop.main.add(st, forMode: .common)
         }
       }
-      // BOTCHAT_STRESS_CHURN=<횟수>: 멈춤 재현 — 새 메시지·스레드 답글·반응·입력 중 표시·스레드 폭·창 크기·스레드 열기를
+      // AGENTDM_STRESS_CHURN=<횟수>: 멈춤 재현 — 새 메시지·스레드 답글·반응·입력 중 표시·스레드 폭·창 크기·스레드 열기를
       // 0.15초마다 섞어 바꾼다(전부 이 프로세스·별도 데이터 폴더 안에서만).
-      if let n = Int(env["BOTCHAT_STRESS_CHURN"] ?? ""), n > 0 {
+      if let n = Int(env["AGENTDM_STRESS_CHURN"] ?? ""), n > 0 {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { churn(s, keys: keys, steps: n) }
       }
-      // BOTCHAT_STRESS_STALL=<초>: 10초 뒤 메인 스레드를 일부러 그만큼 막는다(watchdog 기록 확인용).
-      if let st = Double(env["BOTCHAT_STRESS_STALL"] ?? ""), st > 0 {
+      // AGENTDM_STRESS_STALL=<초>: 10초 뒤 메인 스레드를 일부러 그만큼 막는다(watchdog 기록 확인용).
+      if let st = Double(env["AGENTDM_STRESS_STALL"] ?? ""), st > 0 {
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { log("harness stall \(st)s"); Thread.sleep(forTimeInterval: st) }
       }
     }
   }
 
-  /// 멈춤 재현용 부하(BOTCHAT_STRESS_CHURN). 오너 글은 봇에게 보내지 않고 파일에만 쓴다.
+  /// 멈춤 재현용 부하(AGENTDM_STRESS_CHURN). 오너 글은 봇에게 보내지 않고 파일에만 쓴다.
   static func churn(_ s: Store, keys: [String], steps: Int) {
     ownerSaysOverride = { k, t, i in _ = Chats.append(k, from: "owner", text: t, images: i) }
     let emojis = EMOJI_GRID
@@ -331,9 +331,9 @@ enum Harness {
     return best
   }
 
-  // BOTCHAT_DASH_HARNESS=1: Jira 대시보드만 띄운다(채팅 창 없음). Jira 는 가짜 전송 — GET 은 고정 응답, 쓰기(POST/DELETE)는
+  // AGENTDM_DASH_HARNESS=1: Jira 대시보드만 띄운다(채팅 창 없음). Jira 는 가짜 전송 — GET 은 고정 응답, 쓰기(POST/DELETE)는
   // 보내지 않고 로그에 'harness: 기록만' 으로 남긴다. 새로고침은 저장된 jira.json 을 읽기만(쓰지 않음), 첨부는 받지 않는다.
-  // 창: 바탕화면 층(모든 창 뒤) · 활성화·포커스 없음. BOTCHAT_DASH_FRAME=x,y,w,h 로 위치·크기.
+  // 창: 바탕화면 층(모든 창 뒤) · 활성화·포커스 없음. AGENTDM_DASH_FRAME=x,y,w,h 로 위치·크기.
   static func dashStart() {
     DashboardWindow.foreground = false
     DashboardWindow.offline = true
@@ -355,51 +355,51 @@ enum Harness {
     NSApp.setActivationPolicy(.accessory)
     DashboardWindow.shared.show()
     if let w = DashboardWindow.shared.window {
-      let f = (env["BOTCHAT_DASH_FRAME"] ?? "0,0,960,1050").split(separator: ",").compactMap { Double($0) }
+      let f = (env["AGENTDM_DASH_FRAME"] ?? "0,0,960,1050").split(separator: ",").compactMap { Double($0) }
       if f.count == 4 { w.setFrame(NSRect(x: f[0], y: f[1], width: f[2], height: f[3]), display: true) }
-      // 기본: 보통 층에서 맨 뒤(orderBack — 다른 창들 뒤, 활성화 없음). BOTCHAT_DASH_LEVEL=desktop 이면 바탕화면 층.
-      if env["BOTCHAT_DASH_LEVEL"] == "desktop" { w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow))) }
+      // 기본: 보통 층에서 맨 뒤(orderBack — 다른 창들 뒤, 활성화 없음). AGENTDM_DASH_LEVEL=desktop 이면 바탕화면 층.
+      if env["AGENTDM_DASH_LEVEL"] == "desktop" { w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow))) }
       w.orderBack(nil)
       log("harness dash window=\(w.windowNumber) frame=\(NSStringFromRect(w.frame))")
-      if let png = env["BOTCHAT_CAPTURE"] {
-        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["BOTCHAT_CAPTURE_AFTER"] ?? "") ?? 5)) { Harness.requestCapture(w, png); log("harness dash capture -> \(png) (요청)") }
+      if let png = env["AGENTDM_CAPTURE"] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["AGENTDM_CAPTURE_AFTER"] ?? "") ?? 5)) { Harness.requestCapture(w, png); log("harness dash capture -> \(png) (요청)") }
       }
     }
   }
 
-  // BOTCHAT_ATC_HARNESS=1: 채팅 창 하나를 불투명하게 띄워 "@" 자동완성을 밖(접근성 도구)에서 시험한다.
+  // AGENTDM_ATC_HARNESS=1: 채팅 창 하나를 불투명하게 띄워 "@" 자동완성을 밖(접근성 도구)에서 시험한다.
   //   창은 보통 층에서 맨 뒤(orderBack) · 앱은 활성화하지 않는다 · 보내기는 봇에게 가지 않고 하네스 데이터에만 쓴다
-  //   · 입력칸 붙여넣기·복사는 별도 pasteboard. BOTCHAT_ATC_KEY=<KEY>(열 대화), BOTCHAT_ATC_FRAME=x,y,w,h.
-  //   BOTCHAT_ATC_SELFTEST=1: 프로세스 안에서 한글 조합(marked text) 흉내 시험을 돌리고 결과를 로그에 남긴다.
+  //   · 입력칸 붙여넣기·복사는 별도 pasteboard. AGENTDM_ATC_KEY=<KEY>(열 대화), AGENTDM_ATC_FRAME=x,y,w,h.
+  //   AGENTDM_ATC_SELFTEST=1: 프로세스 안에서 한글 조합(marked text) 흉내 시험을 돌리고 결과를 로그에 남긴다.
   static func atcStart() {
     NSApp.setActivationPolicy(.accessory)
-    if let ap = env["BOTCHAT_APPEARANCE"] { NSApp.appearance = NSAppearance(named: ap == "light" ? .aqua : .darkAqua) }
+    if let ap = env["AGENTDM_APPEARANCE"] { NSApp.appearance = NSAppearance(named: ap == "light" ? .aqua : .darkAqua) }
     ownerSaysOverride = { k, t, i in _ = Chats.append(k, from: "owner", text: t, images: i); log("harness atc send(기록만) key=\(k) text=\(t)") }
     let s = App.shared.store
-    let key = env["BOTCHAT_ATC_KEY"] ?? s.tickets.first?.key
+    let key = env["AGENTDM_ATC_KEY"] ?? s.tickets.first?.key
     App.shared.showWindow(key)
     guard let w = App.shared.window else { return }
-    let f = (env["BOTCHAT_ATC_FRAME"] ?? "60,60,1000,700").split(separator: ",").compactMap { Double($0) }
+    let f = (env["AGENTDM_ATC_FRAME"] ?? "60,60,1000,700").split(separator: ",").compactMap { Double($0) }
     if f.count == 4 { w.setFrame(NSRect(x: f[0], y: f[1], width: f[2], height: f[3]), display: true) }
     w.orderBack(nil)
     log("harness atc window=\(w.windowNumber) frame=\(NSStringFromRect(w.frame)) key=\(key ?? "-")")
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
       let tvs = atcTextViews()
-      let pb = NSPasteboard(name: NSPasteboard.Name("botchat-atc-harness"))
+      let pb = NSPasteboard(name: NSPasteboard.Name("agentdm-atc-harness"))
       tvs.forEach { $0.pasteboard = pb }
       if let tv = tvs.first { w.makeFirstResponder(tv) }
       log("harness atc textViews=\(tvs.count) firstResponder=\(String(describing: type(of: w.firstResponder as Any)))")
-      if env["BOTCHAT_ATC_SELFTEST"] == "1", let tv = tvs.first { atcSelfTest(tv) }
-      // BOTCHAT_ATC_TYPE=<글>: 입력칸에 글을 프로세스 안에서 넣는다(실제 키보드 아님) · BOTCHAT_CAPTURE=<png> 면 2초 뒤 캡처 요청.
-      if let t = env["BOTCHAT_ATC_TYPE"], let tv = tvs.first { tv.insertText(t, replacementRange: tv.selectedRange()) }
-      if let png = env["BOTCHAT_CAPTURE"] {
+      if env["AGENTDM_ATC_SELFTEST"] == "1", let tv = tvs.first { atcSelfTest(tv) }
+      // AGENTDM_ATC_TYPE=<글>: 입력칸에 글을 프로세스 안에서 넣는다(실제 키보드 아님) · AGENTDM_CAPTURE=<png> 면 2초 뒤 캡처 요청.
+      if let t = env["AGENTDM_ATC_TYPE"], let tv = tvs.first { tv.insertText(t, replacementRange: tv.selectedRange()) }
+      if let png = env["AGENTDM_CAPTURE"] {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { Harness.requestCapture(w, png); log("harness atc capture -> \(png) (요청)") }
       }
     }
-    if let cmd = env["BOTCHAT_MSGDEL_CMD"] { msgdelStart(cmdFile: cmd) }
+    if let cmd = env["AGENTDM_MSGDEL_CMD"] { msgdelStart(cmdFile: cmd) }
   }
 
-  // BOTCHAT_MSGDEL_CMD=<파일>: 메시지 삭제 시험. 밖(접근성 도구)에서는 배경 우클릭이 막혀 있어(메뉴가 오너 화면을 덮는다)
+  // AGENTDM_MSGDEL_CMD=<파일>: 메시지 삭제 시험. 밖(접근성 도구)에서는 배경 우클릭이 막혀 있어(메뉴가 오너 화면을 덮는다)
   // 프로세스 안에서 우클릭 메뉴를 '띄우지 않고' 받아(menu(for:)) 항목을 고른다. 파일에 한 줄씩:
   //   menu <x> <y> [<항목 제목>]   창 왼쪽 위 기준 좌표(창 좌표)의 줄 우클릭 메뉴 항목을 로그에 남기고, 제목이 있으면 누른다
   //   esc                          Esc 키 이벤트를 창에 보낸다(선택 모드 취소 확인)

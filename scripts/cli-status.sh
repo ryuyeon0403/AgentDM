@@ -17,7 +17,7 @@ print("로그인 만료:", (d.get("loginExpiresAt") or "")[:10])'
   usage)
     # 남은 사용량: 숨은 PTY로 claude /usage 를 열어 읽는다(토큰 안 씀, 약 20초). 출력 = 이름|사용%|남은%|초기화
     d="$(dirname "$0")"; out=$(mktemp)
-    python3 "$d/usage-pty.py" "${BOTCHAT_BOT_HOME:-$HOME}" "$out" 2>/dev/null
+    python3 "$d/usage-pty.py" "${AGENTDM_BOT_HOME:-$HOME}" "$out" 2>/dev/null
     python3 "$d/usage-parse.py" "$out"
     rm -f "$out"
     ;;

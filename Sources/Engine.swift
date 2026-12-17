@@ -75,7 +75,7 @@ enum Shell {
     var env = ProcessInfo.processInfo.environment
     for k in Array(env.keys) where k == "CLAUDECODE" || k.hasPrefix("CLAUDE_CODE_") || k.hasPrefix("ORCA_") { env.removeValue(forKey: k) }
     env["PATH"] = searchPath
-    env["BOTCHAT_HOME"] = DATA_DIR
+    env["AGENTDM_HOME"] = DATA_DIR
     if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
     for (k, v) in extra { env[k] = v }
     return env
@@ -168,8 +168,8 @@ final class ClaudeEngine: Engine {
     let c = Config.shared
     DispatchQueue.global(qos: .userInitiated).async {
       let emit = { (e: EngineEvent) in DispatchQueue.main.async { on(e) } }
-      // 시험용: BOTCHAT_CLAUDE_BIN 이 있으면 그 경로만 쓴다(없는 경로면 '설치 안 됨' 안내 확인).
-      let forced = ProcessInfo.processInfo.environment["BOTCHAT_CLAUDE_BIN"]
+      // 시험용: AGENTDM_CLAUDE_BIN 이 있으면 그 경로만 쓴다(없는 경로면 '설치 안 됨' 안내 확인).
+      let forced = ProcessInfo.processInfo.environment["AGENTDM_CLAUDE_BIN"]
       let found = forced.map { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil } ?? Shell.which("claude", configured: c.engine.claudePath)
       guard let exe = found else {
         emit(.failed(EngineFailure(kind: .notInstalled, detail: "claude not found"))); return
@@ -179,7 +179,7 @@ final class ClaudeEngine: Engine {
       p.executableURL = URL(fileURLWithPath: exe)
       p.arguments = ClaudeEngine.arguments(r, config: c)
       p.currentDirectoryURL = URL(fileURLWithPath: BOT_HOME)
-      p.environment = Shell.childEnv(["BOTCHAT_CHAT_KEY": r.key])
+      p.environment = Shell.childEnv(["AGENTDM_CHAT_KEY": r.key])
       let inp = Pipe(), out = Pipe(), err = Pipe()
       p.standardInput = inp; p.standardOutput = out; p.standardError = err
       do { try p.run() } catch {
