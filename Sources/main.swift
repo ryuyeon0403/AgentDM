@@ -487,8 +487,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     if !Harness.on { NSApp.setActivationPolicy(.regular) }
     // "@" 자동완성 하네스: 앞으로 띄우지 않는다(하네스가 맨 뒤로 둔다).
     if Harness.atc { return }
-    // 시험(성능 측정 등): 다른 앱의 포커스를 뺏지 않고 창만 띄운다.
-    if ProcessInfo.processInfo.environment["BOTCHAT_NO_ACTIVATE"] == "1" { window?.orderFront(nil); return }
+    // 시험(성능 측정·캡처 하네스 등): 다른 앱의 포커스를 뺏지 않고 창만 띄운다(사용자 키 입력이 섞이지 않게).
+    if Harness.on || ProcessInfo.processInfo.environment["BOTCHAT_NO_ACTIVATE"] == "1" { window?.orderFront(nil); return }
     // 재빌드 후 재실행(open -g --env BOTCHAT_QUIET_LAUNCH=1): 첫 창만 포커스를 뺏지 않고 띄운다(이후 클릭·알림은 평소대로).
     if quietLaunch { quietLaunch = false; window?.orderFront(nil); return }
     window?.makeKeyAndOrderFront(nil)

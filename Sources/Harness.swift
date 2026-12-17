@@ -62,6 +62,8 @@ enum Harness {
       }()
       log("harness keys=\(keys) frame=\(App.shared.window.map { NSStringFromRect($0.frame) } ?? "-")")
       let ncol = Int(env["BOTCHAT_STRESS_COLUMNS"] ?? "") ?? 0
+      // 한 채팅 캡처: 지정한 첫 대화를 고른다(지난 실행의 열 보기·선택이 남아 있어도).
+      if ncol == 0, capture != nil, let k = keys.first, env["BOTCHAT_STRESS_KEYS"] != nil { s.multiColumn = false; s.selected = k }
       if ncol > 0 {
         s.columns = Array(keys.prefix(ncol)); s.selected = s.columns.first; s.multiColumn = true
         if let f = env["BOTCHAT_STRESS_FRACTIONS"] {
@@ -359,6 +361,9 @@ enum Harness {
       if env["BOTCHAT_DASH_LEVEL"] == "desktop" { w.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow))) }
       w.orderBack(nil)
       log("harness dash window=\(w.windowNumber) frame=\(NSStringFromRect(w.frame))")
+      if let png = env["BOTCHAT_CAPTURE"] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["BOTCHAT_CAPTURE_AFTER"] ?? "") ?? 5)) { Harness.requestCapture(w, png); log("harness dash capture -> \(png) (요청)") }
+      }
     }
   }
 
@@ -385,6 +390,11 @@ enum Harness {
       if let tv = tvs.first { w.makeFirstResponder(tv) }
       log("harness atc textViews=\(tvs.count) firstResponder=\(String(describing: type(of: w.firstResponder as Any)))")
       if env["BOTCHAT_ATC_SELFTEST"] == "1", let tv = tvs.first { atcSelfTest(tv) }
+      // BOTCHAT_ATC_TYPE=<글>: 입력칸에 글을 프로세스 안에서 넣는다(실제 키보드 아님) · BOTCHAT_CAPTURE=<png> 면 2초 뒤 캡처 요청.
+      if let t = env["BOTCHAT_ATC_TYPE"], let tv = tvs.first { tv.insertText(t, replacementRange: tv.selectedRange()) }
+      if let png = env["BOTCHAT_CAPTURE"] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { Harness.requestCapture(w, png); log("harness atc capture -> \(png) (요청)") }
+      }
     }
     if let cmd = env["BOTCHAT_MSGDEL_CMD"] { msgdelStart(cmdFile: cmd) }
   }

@@ -4,6 +4,19 @@
 
 A macOS chat app for working with your own character bot, powered by your local Claude Code CLI.
 
+**핵심 기능 / Highlights**
+
+- 여러 채팅을 열로 나란히 보기(⌘클릭으로 열 추가) · Side-by-side chat columns (⌘-click to add)
+- Slack 같은 스레드 답글과 이모지 반응 · Slack-style thread replies and emoji reactions
+- 입력칸 `@` 로 스킬·에이전트·명령 자동완성 · `@` autocomplete for skills, agents and commands
+- 채팅 목록 트리(부모 아래 묶기)와 정리(보관) · Chat tree (group under a parent) and archive
+- 채팅마다 따로 이어지는 Claude 세션, 코드 diff 카드, 하단 Claude·Codex 사용량 막대 · Per-chat Claude sessions, code diff cards, Claude/Codex usage bar
+- 첫 실행 마법사(캐릭터·도구 연결), 선택: Jira 대시보드 · First-run wizard (character, tool setup), optional Jira dashboard
+
+자세히 / Details: [주요 기능](docs/features.md) · [Features](docs/features.en.md)
+
+![여러 열 보기 / Side-by-side columns](docs/images/columns.png)
+
 ## 무엇 / What
 
 - 채팅마다 따로 이어지는 Claude 세션(첫 답의 `session_id` 를 저장해 `--resume`), 답을 실시간으로 그립니다.
