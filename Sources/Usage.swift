@@ -1,6 +1,7 @@
 // 채팅 목록 위에 Claude·Codex 남은 사용량을 아이콘 + 막대그래프로 띄운다.
 // 값은 notify/cli-status.sh usage(공급자|구간|사용%|초기화 유닉스초)에서 오고 30분마다 새로 읽는다.
 // Claude 는 숨은 PTY로 claude /usage 화면을 읽고(토큰 안 씀), Codex 는 ~/.codex/sessions 최신 기록을 읽는다.
+// 깔리지 않은 쪽은 '연결 안 됨'으로만 보이고(claude 가 없으면 PTY 도 띄우지 않는다) 다른 쪽은 그대로 보인다.
 import SwiftUI
 
 struct UsageWindow {
@@ -163,15 +164,18 @@ struct ProviderUsageRow: View {
 /// 창 맨 아래 한 줄 상태 막대: 사용 · Claude · Codex · 새로 읽기.
 struct UsageStatusBar: View {
   @ObservedObject var m = UsageMonitor.shared
+  @ObservedObject var engines = EngineStatus.shared
 
   var body: some View {
     HStack(alignment: .center, spacing: 14) {
       Text("사용").foregroundStyle(Pal.faint)
-      if m.claude.session == nil && m.codex.session == nil {
+      if engines.checked && engines.installed.isEmpty {
+        Text("엔진 연결 안 됨 · 설정에서 Claude Code 또는 Codex CLI 를 연결해 주세요").foregroundStyle(Pal.faint)
+      } else if m.claude.session == nil && m.codex.session == nil {
         Text(m.failed ? "사용량을 못 읽었어 · 오른쪽 버튼으로 다시" : "사용량 읽는 중…").foregroundStyle(Pal.faint)
       } else {
-        ProviderUsageRow(name: "Claude", appPath: "/Applications/Claude.app", fallback: "asterisk", u: m.claude, now: m.now)
-        ProviderUsageRow(name: "Codex", appPath: "/Applications/ChatGPT.app", fallback: "circle.hexagongrid", u: m.codex, now: m.now)
+        row(.claude, ProviderUsageRow(name: "Claude", appPath: "/Applications/Claude.app", fallback: "asterisk", u: m.claude, now: m.now))
+        row(.codex, ProviderUsageRow(name: "Codex", appPath: "/Applications/ChatGPT.app", fallback: "circle.hexagongrid", u: m.codex, now: m.now))
       }
       Button { m.refresh() } label: {
         Group {
@@ -190,6 +194,13 @@ struct UsageStatusBar: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(SidePal.bg)
     .overlay(alignment: .top) { Rectangle().fill(SidePal.searchLine).frame(height: 1) }
+  }
+
+  /// 깔리지 않은 엔진은 막대 대신 '연결 안 됨'.
+  @ViewBuilder private func row(_ k: EngineKind, _ r: ProviderUsageRow) -> some View {
+    if engines.isAvailable(k) { r } else {
+      Text("\(k.label) 연결 안 됨").foregroundStyle(Pal.faint).fixedSize()
+    }
   }
 
   private var updatedTip: String {

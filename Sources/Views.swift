@@ -353,7 +353,7 @@ struct Sidebar: View {
       HStack(spacing: 6) {
         Text("채팅").font(SlackFont.appTitle).foregroundStyle(SidePal.strong)
         Spacer()
-        NewChatButton { NewChat.create(store: store) }
+        NewChatButton(action: { NewChat.create(store: store) }, pick: { NewChat.create(store: store, engine: $0) })
         AppearanceMenu()
         HeaderIconButton(icon: store.multiColumn ? "rectangle.split.3x1.fill" : "rectangle.split.3x1",
                          tip: store.multiColumn ? "한 채팅 보기로 (⌘\\)" : "여러 열 보기 (⌘\\) · 목록에서 ⌘클릭으로 열 추가") {
@@ -1050,6 +1050,7 @@ struct ChatView: View {
         }
       }
       Spacer(minLength: 4)
+      ChatEngineMenu(key: ticket.key)
       HeaderButton(icon: "link", label: "", disabled: ticket.url.isEmpty) {
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(ticket.url, forType: .string)
       }
@@ -2881,5 +2882,34 @@ struct ChatInput: NSViewRepresentable {
       parent.onSubmit()
       return true
     }
+  }
+}
+
+/// 채팅 머리의 엔진 표시 · 바꾸기(Claude ↔ Codex). 엔진마다 세션을 따로 두므로 바꿔도 각자의 대화를 이어 간다.
+/// 깔리지 않은 엔진은 '연결 안 됨'으로 보이고 고를 수 없다.
+struct ChatEngineMenu: View {
+  let key: String
+  @ObservedObject private var engines = EngineStatus.shared
+  @State private var kind: EngineKind = .claude
+  var body: some View {
+    Menu {
+      ForEach(EngineKind.allCases) { k in
+        let ok = engines.isAvailable(k)
+        Button { ChatRunner.setEngine(key, k); kind = k } label: {
+          Text("\(k == kind ? "✓ " : "")\(k.label)\(ok ? "" : " — 연결 안 됨")")
+        }
+        .disabled(!ok || k == kind)
+      }
+    } label: {
+      Text(kind.label + (engines.isAvailable(kind) ? "" : " · 연결 안 됨"))
+        .font(.system(size: 12, weight: .medium))
+    }
+    .menuStyle(.borderlessButton).fixedSize()
+    .foregroundStyle(SK.sub)
+    .help("이 채팅이 쓰는 엔진 · 눌러서 바꾸기")
+    .onAppear { kind = ChatRunner.engineKind(key) }
+    .onChange(of: key) { _, k in kind = ChatRunner.engineKind(k) }
+    .onChange(of: engines.checked) { _, _ in kind = ChatRunner.engineKind(key) }
+    .onChange(of: engines.chatEngineRevision) { _, _ in kind = ChatRunner.engineKind(key) }
   }
 }

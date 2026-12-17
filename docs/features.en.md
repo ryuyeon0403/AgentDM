@@ -2,7 +2,10 @@
 
 [한국어](features.md) · [README](../README.md)
 
-AgentDM is a macOS app for working alongside your own character bot in a chat window. The bot answers through the Claude Code CLI (`claude`) on your Mac.
+AgentDM is a macOS app for working alongside your own character bot in a chat window. The bot answers through the Claude Code CLI (`claude`) or the Codex CLI (`codex`) on your Mac — either one is enough.
+
+**Requirements:** macOS 14+ and either Claude Code or Codex CLI (installed and signed in).
+
 All screenshots use sample data: a made-up project called "Moonlight Garden", a bot named Luna and an owner named Minji. The app UI is in Korean.
 
 - [Side-by-side chats](#side-by-side-chats)
@@ -11,7 +14,7 @@ All screenshots use sample data: a made-up project called "Moonlight Garden", a 
 - [@ autocomplete for skills, agents and commands](#-autocomplete-for-skills-agents-and-commands)
 - [Chat tree and archive](#chat-tree-and-archive)
 - [Code diff view](#code-diff-view)
-- [One Claude session per chat](#one-claude-session-per-chat)
+- [One session per chat (Claude Code or Codex CLI)](#one-session-per-chat-claude-code-or-codex-cli)
 - [Usage bar (Claude · Codex)](#usage-bar-claude--codex)
 - [First-run setup wizard](#first-run-setup-wizard)
 - [Jira dashboard (optional)](#jira-dashboard-optional)
@@ -76,20 +79,21 @@ Switch between **side-by-side** and **unified** views, or open the diff in a lar
 
 ![Code diff](images/diff.png)
 
-## One Claude session per chat
+## One session per chat (Claude Code or Codex CLI)
 
-Each chat is its own Claude Code session. The app saves the `session_id` from the first reply and continues with `claude --resume`, so the bot remembers what was said earlier in that chat.
-Replies stream into the chat as they are written. Chats run independently, so you can have the bot working in several chats at once.
-If `claude` is missing or not logged in, the chat shows a short explanation and an **Open settings** button.
+Each chat is its own engine session. With Claude Code the app saves the first reply's `session_id` and continues with `claude --resume`; with Codex CLI it saves the `thread_id` and continues with `codex exec resume`. Either way the bot remembers what was said earlier in that chat.
+The engine is chosen per chat: new chats start with the default engine, and you can switch from the menu next to "새 채팅" or the engine menu in the chat header (each engine keeps its own session).
+Replies stream into the chat as they are written (message by message for Codex CLI). Chats run independently, so you can have the bot working in several chats at once.
+If the chat's engine is missing or not logged in, the chat shows a short explanation and an **Open settings** button.
 
 **How:** Type and press Enter. Press **⌘.** to stop a reply and **⌘N** for a new chat.
 
-![Claude session per chat](images/claude-session.png)
+![Session per chat](images/claude-session.png)
 
 ## Usage bar (Claude · Codex)
 
 The bottom of the window shows Claude and Codex usage as a bar and a percentage, with the time left until the usage window resets.
-A tool whose CLI is missing or not logged in shows "no usage" (사용량 없음).
+An engine that is not installed shows "not connected" (연결 안 됨); one that is not logged in or has no records shows "no usage" (사용량 없음). Without Claude Code, the app does not launch it to read usage.
 
 **How:** Usage loads automatically when the app opens. Click ↻ on the right to reload.
 
@@ -97,13 +101,12 @@ A tool whose CLI is missing or not logged in shows "no usage" (사용량 없음)
 
 ## First-run setup wizard
 
-On first launch, a 6-step setup wizard opens:
+On first launch, a 5-step setup wizard opens:
 1. Character: name, how it addresses you, personality, avatar
-2. Connect Claude
-3. Connect Codex (optional)
-4. Connect GitHub (optional)
-5. Connect Jira (optional)
-6. Other tools (optional)
+2. Connect an engine: Claude Code or Codex CLI, at least one (with both, pick a default; with neither, only install instructions are shown)
+3. Connect GitHub (optional)
+4. Connect Jira (optional)
+5. Other tools (optional)
 
 Logins and tokens go through each tool's own official flow in Terminal. The app never asks for or stores tokens or passwords. The character is saved as `SOUL.md` and `avatar.png`, which you can edit later.
 

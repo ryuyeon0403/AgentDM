@@ -83,6 +83,10 @@ enum AtCatalog {
     let bot = botDir
     // 봇 스킬
     for root in [bot + "/skills", bot + "/.claude/skills"] { skillFiles(root, maxDepth: 1).forEach { addSkill($0, .bot) } }
+    // Claude 쪽은 claude 가 깔려 있을 때만(없으면 봇이 쓸 수 없는 이름이라 숨긴다). 확인 전이면 보인다.
+    let hasClaude = EngineStatus.installedSnapshot?.contains(.claude) ?? true
+    let hasCodex = EngineStatus.installedSnapshot?.contains(.codex) ?? true
+    if hasClaude {
     // Claude 스킬(심볼릭 링크·synced/* 같은 한 단계 아래 묶음 포함) + 플러그인 스킬
     skillFiles(home + "/.claude/skills", maxDepth: 3).forEach { addSkill($0, .claudeSkill) }
     pluginSkillFiles(home + "/.claude/plugins").forEach { addSkill($0, .claudeSkill) }
@@ -91,10 +95,13 @@ enum AtCatalog {
     // Claude 명령: 사용자 명령(파일 이름이 곧 명령) + 기본 명령
     mdFiles(home + "/.claude/commands").forEach { addFile($0, .claudeCmd, prefix: "/", useName: false) }
     claudeBuiltins.forEach { add($0.0, $0.1, .claudeCmd) }
+    }
     // Codex: 스킬 + 프롬프트(/prompts:이름) + 기본 명령
+    if hasCodex {
     skillFiles(home + "/.codex/skills", maxDepth: 2).forEach { addSkill($0, .codex) }
     mdFiles(home + "/.codex/prompts").forEach { addFile($0, .codex, prefix: "/prompts:", useName: false) }
     codexBuiltins.forEach { add($0.0, $0.1, .codex) }
+    }
     return out
   }
 

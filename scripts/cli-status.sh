@@ -3,9 +3,19 @@
 # 사용법: cli-status.sh status|usage|cost|mcp|doctor|help   (앱 번들 Resources/scripts/ 에 들어 있다)
 # CLI 화면 명령은 채팅으로 실행되지 않으니 같은 내용을 명령으로 뽑아 답한다.
 # 계정 이메일·조직 ID·토큰은 출력하지 않는다.
+# claude 나 codex 중 없는 쪽은 '연결 안 됨'으로만 알리고 넘어간다(엔진은 둘 중 하나만 있어도 된다).
 cmd="${1:-help}"
+# AGENTDM_CLAUDE_BIN · AGENTDM_CODEX_BIN(시험용 덮어쓰기)이 있으면 그 경로로만 판단한다.
+has_claude() { if [[ -n "${AGENTDM_CLAUDE_BIN:-}" ]]; then [[ -x "$AGENTDM_CLAUDE_BIN" ]]; else command -v claude >/dev/null 2>&1; fi; }
+has_codex() { if [[ -n "${AGENTDM_CODEX_BIN:-}" ]]; then [[ -x "$AGENTDM_CODEX_BIN" ]]; else command -v codex >/dev/null 2>&1; fi; }
 case "$cmd" in
   status)
+    if has_codex; then
+      echo "Codex: $(codex --version 2>/dev/null) · $(codex login status 2>&1 | head -1)"
+    else
+      echo "Codex: 연결 안 됨"
+    fi
+    if ! has_claude; then echo "Claude Code: 연결 안 됨"; exit 0; fi
     echo "버전: $(claude --version 2>/dev/null)"
     echo "위치: $(command -v claude)"
     claude auth status 2>/dev/null | python3 -c '
@@ -17,7 +27,7 @@ print("로그인 만료:", (d.get("loginExpiresAt") or "")[:10])'
   usage)
     # 남은 사용량: 숨은 PTY로 claude /usage 를 열어 읽는다(토큰 안 씀, 약 20초). 출력 = 이름|사용%|남은%|초기화
     d="$(dirname "$0")"; out=$(mktemp)
-    python3 "$d/usage-pty.py" "${AGENTDM_BOT_HOME:-$HOME}" "$out" 2>/dev/null
+    has_claude && python3 "$d/usage-pty.py" "${AGENTDM_BOT_HOME:-$HOME}" "$out" 2>/dev/null
     python3 "$d/usage-parse.py" "$out"
     rm -f "$out"
     ;;
@@ -46,10 +56,17 @@ print(f"입력 {tot['input']:,} · 출력 {tot['output']:,} · 캐시 읽기 {to
 EOF
     ;;
   mcp)
+    if ! has_claude; then
+      echo "Claude Code: 연결 안 됨"
+      has_codex && codex mcp list 2>&1 | sed '/^$/d'
+      exit 0
+    fi
     ( cd /tmp && claude mcp list 2>&1 | grep -v "Checking MCP" | sed '/^$/d' ) &
     p=$!; ( sleep 60; kill $p 2>/dev/null ) & w=$!; wait $p; kill $w 2>/dev/null
     ;;
   doctor)
+    has_codex && echo "Codex: $(codex --version 2>/dev/null) · $(codex login status 2>&1 | head -1)" || echo "Codex: 연결 안 됨"
+    if ! has_claude; then echo "Claude Code: 연결 안 됨"; exit 0; fi
     echo "버전: $(claude --version 2>/dev/null)"
     echo "위치: $(command -v claude)"
     echo "설정 폴더: $HOME/.claude"
@@ -58,6 +75,7 @@ EOF
     ( cd /tmp && claude mcp list 2>&1 | grep -E "Needs authentication|Failed|✘" | sed 's/^/  /' ) || true
     ;;
   help|*)
+    has_claude || { echo "Claude Code 가 연결되지 않아 Claude 명령은 쓸 수 없어. /status /mcp /doctor 는 Codex 상태를 보여 줘."; exit 0; }
     echo "채팅에서 쓸 수 있는 Claude 명령: /status /usage /cost /mcp /doctor /help"
     echo "/clear /model /resume 같은 건 터미널 Claude 화면에서만 돼."
     ;;

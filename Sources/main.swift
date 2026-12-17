@@ -366,6 +366,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
   func applicationDidFinishLaunching(_ n: Notification) {
     MainWatchdog.start()
     BotHome.ensure()         // 데이터 폴더 · SOUL/MEMORY 템플릿 · bot/bin/chat.sh
+    EngineStatus.shared.refresh()   // 깔린 엔진(claude · codex) — 기본 엔진 · 사용량 막대 · @ 목록이 쓴다
     SlackFont.register()     // Lato(이 프로세스 전용) — 화면을 만들기 전에
     AppearanceMode.apply()   // 화면 모드(시스템/라이트/다크) — 저장된 선택
     buildMenu()
@@ -537,6 +538,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
   }
   /// 마법사 완료: 이름·그림이 바뀌었을 수 있으니 화면을 다시 그리고 채팅 창을 연다.
   func setupFinished() {
+    EngineStatus.shared.refresh()
     reloadAvatar()
     window?.title = APP_NAME
     store.objectWillChange.send()

@@ -1,6 +1,7 @@
 // 첫 실행 마법사(설정 메뉴에서 다시 열 수 있다):
-//   1 캐릭터  2 Claude 연결  3 Codex(선택)  4 GitHub(선택)  5 Jira(선택)  6 그 밖의 도구 · MCP(선택)
+//   1 캐릭터  2 엔진 연결(Claude Code · Codex CLI 중 하나 이상)  3 GitHub(선택)  4 Jira(선택)  5 그 밖의 도구 · MCP(선택)
 // 연결 단계는 상태를 보여 주고 공식 설치·로그인 흐름으로 안내만 한다. 앱은 토큰·비밀번호를 받거나 저장하지 않는다.
+// 엔진은 둘 중 하나만 있어도 된다. 둘 다 연결되면 기본 엔진을 고른다(채팅마다 바꿀 수 있다).
 import SwiftUI
 import AppKit
 
@@ -25,6 +26,9 @@ enum Checks {
   static func claude() -> ToolStatus {
     let c = Config.shared.engine.claudePath
     Shell.forget("claude")
+    if let f = ProcessInfo.processInfo.environment[EngineKind.claude.forcedBinEnv], !FileManager.default.isExecutableFile(atPath: f) {
+      return ToolStatus(state: .missing, headline: "Claude Code 가 설치되어 있지 않아요")
+    }
     let v = Shell.tool("claude", ["--version"], configured: c, timeout: 15)
     guard v.code == 0 else {
       return ToolStatus(state: .missing, headline: "Claude Code 가 설치되어 있지 않아요", detail: v.code == 127 ? "" : v.err)
@@ -44,10 +48,14 @@ enum Checks {
 
   static func codex() -> ToolStatus {
     Shell.forget("codex")
-    let v = Shell.tool("codex", ["--version"], timeout: 15)
+    let c = Config.shared.engine.codexPath
+    if let f = ProcessInfo.processInfo.environment[EngineKind.codex.forcedBinEnv], !FileManager.default.isExecutableFile(atPath: f) {
+      return ToolStatus(state: .missing, headline: "Codex CLI 가 설치되어 있지 않아요")
+    }
+    let v = Shell.tool("codex", ["--version"], configured: c, timeout: 15)
     guard v.code == 0 else { return ToolStatus(state: .missing, headline: "Codex CLI 가 설치되어 있지 않아요") }
     let ver = v.out.trimmingCharacters(in: .whitespacesAndNewlines)
-    let l = Shell.tool("codex", ["login", "status"], timeout: 15)
+    let l = Shell.tool("codex", ["login", "status"], configured: c, timeout: 15)
     let msg = (l.out + l.err).trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n").first.map(String.init) ?? ""
     return l.code == 0 ? ToolStatus(state: .ok, headline: "연결됨", detail: "\(ver) · \(msg)")
                        : ToolStatus(state: .warn, headline: "설치됨 · 로그인이 필요해요", detail: ver)
@@ -65,6 +73,7 @@ enum Checks {
 
   /// `claude mcp list` → 서버 목록(이름 · 상태). claude 가 없으면 nil.
   static func mcpList() -> [MCPEntry]? {
+    if let f = ProcessInfo.processInfo.environment[EngineKind.claude.forcedBinEnv], !FileManager.default.isExecutableFile(atPath: f) { return nil }
     let r = Shell.tool("claude", ["mcp", "list"], configured: Config.shared.engine.claudePath, timeout: 60)
     guard r.code != 127 else { return nil }
     return parseMCP(r.out + "\n" + r.err)
@@ -141,7 +150,8 @@ struct MCPCatalogItem: Identifiable, Hashable {
 
 // ── 마법사 상태 ─────────────────────────────────────────────────────────────
 final class SetupModel: ObservableObject {
-  static let steps = ["캐릭터", "Claude 연결", "Codex 연결", "GitHub 연결", "Jira 연결", "그 밖의 도구"]
+  static let steps = ["캐릭터", "엔진 연결", "GitHub 연결", "Jira 연결", "그 밖의 도구"]
+  static let jiraStep = 3
   @Published var step = 0
   @Published var draft = Soul.Draft()
   @Published var avatarId: String? = AvatarPreset.all.first?.id
@@ -151,6 +161,10 @@ final class SetupModel: ObservableObject {
   @Published var github = ToolStatus()
   @Published var mcp: [MCPEntry]? = nil
   @Published var mcpChecking = false
+  /// claude 가 없어 MCP 목록을 읽지 못함.
+  @Published var mcpUnavailable = false
+  /// 둘 다 연결됐을 때 고르는 기본 엔진.
+  @Published var defaultEngine: EngineKind = EngineKind(rawValue: Config.shared.engine.defaultEngine) ?? .claude
   @Published var jiraSite = ""
   @Published var jiraProjects = ""
   @Published var mcpPick: MCPCatalogItem? = MCPCatalogItem.all.first
@@ -203,22 +217,42 @@ final class SetupModel: ObservableObject {
     switch which {
     case 1:
       claude = ToolStatus(state: .checking, headline: "확인 중…")
-      DispatchQueue.global(qos: .userInitiated).async { let r = Checks.claude(); DispatchQueue.main.async { self.claude = r } }
-    case 2:
       codex = ToolStatus(state: .checking, headline: "확인 중…")
-      DispatchQueue.global(qos: .userInitiated).async { let r = Checks.codex(); DispatchQueue.main.async { self.codex = r } }
-    case 3:
+      DispatchQueue.global(qos: .userInitiated).async { let r = Checks.claude(); DispatchQueue.main.async { self.claude = r; self.engineChecked() } }
+      DispatchQueue.global(qos: .userInitiated).async { let r = Checks.codex(); DispatchQueue.main.async { self.codex = r; self.engineChecked() } }
+    case 2:
       github = ToolStatus(state: .checking, headline: "확인 중…")
       DispatchQueue.global(qos: .userInitiated).async { let r = Checks.github(); DispatchQueue.main.async { self.github = r } }
-    case 4, 5:
+    case 3, 4:
       guard !mcpChecking else { return }
       mcpChecking = true
       DispatchQueue.global(qos: .userInitiated).async {
         let r = Checks.mcpList()
-        DispatchQueue.main.async { self.mcp = r; self.mcpChecking = false }
+        DispatchQueue.main.async { self.mcp = r; self.mcpUnavailable = r == nil; self.mcpChecking = false }
       }
     default: break
     }
+  }
+
+  func status(_ k: EngineKind) -> ToolStatus { k == .claude ? claude : codex }
+  /// 설치·로그인까지 된 엔진들.
+  var readyEngines: [EngineKind] { EngineKind.allCases.filter { status($0).state == .ok } }
+  var engineChecking: Bool { claude.state == .checking || codex.state == .checking }
+
+  /// 검사가 끝나면: 고른 기본 엔진이 준비되지 않았으면 준비된 쪽으로.
+  private func engineChecked() {
+    guard !engineChecking else { return }
+    let ready = readyEngines
+    if !ready.isEmpty && !ready.contains(defaultEngine) { defaultEngine = ready[0] }
+    EngineStatus.shared.refresh()
+  }
+
+  /// 기본 엔진 저장(준비된 엔진이 있을 때만 — 둘 다 없으면 설정을 건드리지 않는다).
+  func saveEngine() {
+    let ready = readyEngines
+    guard !ready.isEmpty else { return }
+    let k = ready.contains(defaultEngine) ? defaultEngine : ready[0]
+    Config.update { $0.engine.defaultEngine = k.rawValue }
   }
 
   func mcpStatus(_ words: [String]) -> MCPEntry? {
@@ -228,12 +262,14 @@ final class SetupModel: ObservableObject {
 
   @MainActor func next() {
     if step == 0 { saveCharacter() }
-    if step == 4 { saveJira() }
+    if step == 1 { saveEngine() }
+    if step == SetupModel.jiraStep { saveJira() }
     if step < SetupModel.steps.count - 1 { step += 1; check(step) } else { finish() }
   }
-  @MainActor func back() { if step == 4 { saveJira() }; if step > 0 { step -= 1 } }
+  @MainActor func back() { if step == 1 { saveEngine() }; if step == SetupModel.jiraStep { saveJira() }; if step > 0 { step -= 1 } }
   @MainActor func finish() {
-    if step == 4 { saveJira() }
+    if step == 1 { saveEngine() }
+    if step == SetupModel.jiraStep { saveJira() }
     Config.update { $0.setupDone = true }
     onFinish?()
   }
@@ -280,10 +316,9 @@ struct SetupView: View {
           Group {
             switch m.step {
             case 0: CharacterStep(m: m)
-            case 1: ClaudeStep(m: m)
-            case 2: CodexStep(m: m)
-            case 3: GitHubStep(m: m)
-            case 4: JiraStep(m: m)
+            case 1: EngineStep(m: m)
+            case 2: GitHubStep(m: m)
+            case 3: JiraStep(m: m)
             default: MCPStep(m: m)
             }
           }
@@ -295,9 +330,10 @@ struct SetupView: View {
           if m.step > 0 { Button("이전") { m.back() } }
           Spacer()
           if m.step >= 2 && m.step < SetupModel.steps.count - 1 { Button("건너뛰기") { m.step += 1; m.check(m.step) } }
-          if m.step == 1 && m.claude.state != .ok { Button("나중에 연결") { m.step += 1; m.check(m.step) } }
+          if m.step == 1 && m.readyEngines.isEmpty { Button("나중에 연결") { m.step += 1; m.check(m.step) } }
           Button(m.step == SetupModel.steps.count - 1 ? "완료" : "다음") { m.next() }
             .keyboardShortcut(.defaultAction)
+            .disabled(m.step == 1 && m.readyEngines.isEmpty)
         }
         .padding(16)
       }
@@ -439,15 +475,29 @@ struct CharacterStep: View {
   }
 }
 
-// 2) Claude
-struct ClaudeStep: View {
+// 2) 엔진: Claude Code · Codex CLI 중 하나 이상
+struct EngineStep: View {
   @ObservedObject var m: SetupModel
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      StepHeader(title: "Claude 연결", subtitle: "봇은 이 Mac 의 Claude Code(claude 명령)로 답해요. 설치와 로그인은 Claude 공식 흐름을 그대로 씁니다.")
+      StepHeader(title: "엔진 연결", subtitle: "봇은 이 Mac 의 Claude Code(claude 명령) 또는 Codex CLI(codex 명령)로 답해요. 둘 중 하나만 있으면 됩니다. 설치와 로그인은 각 CLI 의 공식 흐름을 그대로 쓰고, 앱은 토큰을 받거나 저장하지 않아요.")
       StatusCard(name: "Claude Code", status: m.claude)
-      if m.claude.state == .missing {
-        Guide(text: "터미널에서 아래 공식 설치 명령을 실행하세요(자세한 방법은 공식 문서).")
+      StatusCard(name: "Codex CLI", status: m.codex)
+      let ready = m.readyEngines
+      if ready.count == 2 {
+        Text("기본 엔진").font(.system(size: 13, weight: .semibold)).padding(.top, 4)
+        Picker(selection: $m.defaultEngine) {
+          ForEach(EngineKind.allCases) { Text($0.label).tag($0) }
+        } label: { EmptyView() }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        Guide(text: "새 채팅은 기본 엔진으로 시작해요. 사이드바 '새 채팅' 옆 메뉴나 채팅 머리의 엔진 메뉴에서 채팅마다 바꿀 수 있어요.").foregroundStyle(.secondary)
+      } else if ready.count == 1 {
+        Guide(text: "\(ready[0].product) 로 답해요. 다른 하나는 나중에 연결해도 됩니다.").foregroundStyle(.secondary)
+      } else if !m.engineChecking {
+        Guide(text: "둘 다 아직 연결되지 않았어요. 아래 공식 안내 중 하나를 따라 설치·로그인한 뒤 [다시 확인] 을 누르세요.")
+      }
+      if m.claude.state == .missing && ready.isEmpty {
+        Text("Claude Code 설치").font(.system(size: 13, weight: .semibold)).padding(.top, 4)
         CommandLine_(cmd: "curl -fsSL https://claude.ai/install.sh | bash")
         HStack {
           Button("설치 안내 열기") { NSWorkspace.shared.open(URL(string: "https://docs.anthropic.com/en/docs/claude-code/setup")!) }
@@ -455,39 +505,27 @@ struct ClaudeStep: View {
         }
       }
       if m.claude.state == .warn {
-        Guide(text: "터미널에서 claude 를 열면 로그인 화면이 나와요. 브라우저에서 로그인을 마친 뒤 돌아와 [다시 확인] 을 누르세요.")
-        Button("터미널에서 로그인 열기") { TerminalLauncher.run("Claude 로그인", ["claude"]) }
+        Guide(text: "Claude: 터미널에서 claude 를 열면 로그인 화면이 나와요. 브라우저에서 로그인을 마친 뒤 돌아와 [다시 확인] 을 누르세요.")
+        Button("터미널에서 Claude 로그인 열기") { TerminalLauncher.run("Claude 로그인", ["claude"]) }
       }
-      HStack {
-        Button("다시 확인") { m.check(1) }.disabled(m.claude.state == .checking)
-        Spacer()
-      }
-      Divider().padding(.vertical, 4)
-      Text("권한").font(.system(size: 13, weight: .semibold))
-      Guide(text: "기본값은 permission-mode '\(Config.shared.engine.permissionMode)' 이고, 묻지 않고 쓰는 도구는 \(ClaudeEngine.allowedTools(Config.shared).joined(separator: ", ")) 예요. config.json 의 engine 항목에서 바꿀 수 있어요. 모든 권한을 건너뛰는 설정은 기본으로 켜지 않습니다.")
-        .foregroundStyle(.secondary)
-    }
-  }
-}
-
-// 3) Codex
-struct CodexStep: View {
-  @ObservedObject var m: SetupModel
-  var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      StepHeader(title: "Codex 연결 (선택)", subtitle: "OpenAI Codex CLI 가 있으면 봇이 두 번째 의견을 구하거나 사용량을 함께 보여 줄 수 있어요. 없어도 됩니다.")
-      StatusCard(name: "Codex CLI", status: m.codex)
-      if m.codex.state == .missing {
-        Guide(text: "공식 설치 명령(둘 중 하나):")
+      if m.codex.state == .missing && ready.isEmpty {
+        Text("Codex CLI 설치(둘 중 하나)").font(.system(size: 13, weight: .semibold)).padding(.top, 4)
         CommandLine_(cmd: "npm install -g @openai/codex")
         CommandLine_(cmd: "brew install --cask codex")
         Button("설치 안내 열기") { NSWorkspace.shared.open(URL(string: "https://github.com/openai/codex")!) }
       }
       if m.codex.state == .warn {
-        Guide(text: "터미널에서 codex login 을 실행하면 브라우저에서 로그인할 수 있어요.")
-        Button("터미널에서 로그인 열기") { TerminalLauncher.run("Codex 로그인", ["codex login"]) }
+        Guide(text: "Codex: 터미널에서 codex login 을 실행하면 브라우저에서 로그인할 수 있어요.")
+        Button("터미널에서 Codex 로그인 열기") { TerminalLauncher.run("Codex 로그인", ["codex login"]) }
       }
-      Button("다시 확인") { m.check(2) }.disabled(m.codex.state == .checking)
+      HStack {
+        Button("다시 확인") { m.check(1) }.disabled(m.engineChecking)
+        Spacer()
+      }
+      Divider().padding(.vertical, 4)
+      Text("권한").font(.system(size: 13, weight: .semibold))
+      Guide(text: "Claude: permission-mode '\(Config.shared.engine.permissionMode)', 묻지 않고 쓰는 도구는 \(ClaudeEngine.allowedTools(Config.shared).joined(separator: ", ")).  Codex: 샌드박스 '\(Config.shared.engine.codexSandbox)'(봇 홈과 채팅 폴더만 쓰기). config.json 의 engine 항목에서 바꿀 수 있어요. 모든 권한을 건너뛰는 설정은 기본으로 켜지 않습니다.")
+        .foregroundStyle(.secondary)
     }
   }
 }
@@ -521,7 +559,8 @@ struct JiraStep: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       StepHeader(title: "Jira 연결 (선택)", subtitle: "봇은 Claude 의 Atlassian 연결로 Jira 를 읽고 써요. 앱은 Jira 토큰을 받거나 저장하지 않습니다.")
-      MCPStatusRow(title: "Atlassian (Jira · Confluence)", entry: m.mcpStatus(["atlassian", "jira"]), checking: m.mcpChecking, loaded: m.mcp != nil)
+      MCPStatusRow(title: "Atlassian (Jira · Confluence)", entry: m.mcpStatus(["atlassian", "jira"]), checking: m.mcpChecking, loaded: m.mcp != nil, unavailable: m.mcpUnavailable)
+      if m.mcpUnavailable { CodexMCPNote(name: "atlassian", url: "https://mcp.atlassian.com/v1/mcp") }
       Text("방법 1 — claude.ai 커넥터").font(.system(size: 13, weight: .semibold))
       Guide(text: "claude.ai → 설정 → 커넥터에서 Atlassian 을 켜고 로그인하세요. 같은 Claude 계정으로 로그인한 Claude Code 에서도 'claude.ai Atlassian' 으로 보입니다.")
       Button("claude.ai 커넥터 설정 열기") { NSWorkspace.shared.open(URL(string: "https://claude.ai/settings/connectors")!) }
@@ -533,7 +572,7 @@ struct JiraStep: View {
       Text("대시보드 설정").font(.system(size: 13, weight: .semibold))
       LabeledContent("사이트 주소") { TextField("https://your-team.atlassian.net", text: $m.jiraSite).frame(width: 320) }
       LabeledContent("프로젝트 키") { TextField("예: ABC, OPS", text: $m.jiraProjects).frame(width: 320) }
-      Button("다시 확인") { m.check(4) }.disabled(m.mcpChecking)
+      Button("다시 확인") { m.check(SetupModel.jiraStep) }.disabled(m.mcpChecking)
     }
   }
 }
@@ -543,13 +582,29 @@ struct MCPStatusRow: View {
   let entry: MCPEntry?
   let checking: Bool
   let loaded: Bool
+  var unavailable = false
   var body: some View {
-    let st: ToolStatus = checking && !loaded ? ToolStatus(state: .checking, headline: "확인 중… (claude mcp list)")
+    let st: ToolStatus = unavailable && !checking ? ToolStatus(state: .unknown, headline: "확인 안 됨", detail: "Claude Code 가 없어 claude mcp list 로 확인할 수 없어요")
+      : checking && !loaded ? ToolStatus(state: .checking, headline: "확인 중… (claude mcp list)")
       : !loaded ? ToolStatus(state: .unknown, headline: "확인 전")
       : entry == nil ? ToolStatus(state: .missing, headline: "연결된 서버가 없어요")
       : entry!.connected ? ToolStatus(state: .ok, headline: "연결됨", detail: entry!.name)
       : ToolStatus(state: .warn, headline: entry!.status == "needsAuth" ? "로그인이 필요해요" : "연결 확인 필요", detail: entry!.name)
     StatusCard(name: title, status: st)
+  }
+}
+
+/// Claude Code 없이 Codex 로 쓸 때: MCP 서버는 codex mcp add 로 붙인다.
+struct CodexMCPNote: View {
+  let name: String
+  let url: String
+  var body: some View {
+    let cmd = "codex mcp add \(name) --url \(url)"
+    VStack(alignment: .leading, spacing: 8) {
+      Guide(text: "Codex 로 쓰면 아래 명령으로 같은 원격 MCP 서버를 붙인 뒤, 안내에 따라 로그인하세요(codex mcp login \(name)).").foregroundStyle(.secondary)
+      CommandLine_(cmd: cmd)
+      Button("터미널에서 추가하기") { TerminalLauncher.run("\(name) MCP 추가(Codex)", [cmd, "codex mcp login \(name)"]) }
+    }
   }
 }
 
@@ -586,7 +641,8 @@ struct MCPStep: View {
 
         VStack(alignment: .leading, spacing: 12) {
           if let it = m.mcpPick {
-            MCPStatusRow(title: it.name, entry: m.mcpStatus(it.match), checking: m.mcpChecking, loaded: m.mcp != nil)
+            MCPStatusRow(title: it.name, entry: m.mcpStatus(it.match), checking: m.mcpChecking, loaded: m.mcp != nil, unavailable: m.mcpUnavailable)
+            if m.mcpUnavailable, let u = it.url { CodexMCPNote(name: it.id, url: u) }
             Guide(text: it.guide)
             if let cmd = it.addCommand {
               CommandLine_(cmd: cmd)
@@ -619,7 +675,7 @@ struct MCPStep: View {
               }
             }
           } else { Text(m.mcp == nil ? "확인 전" : "없음").font(.system(size: 12)).foregroundStyle(.secondary) }
-          Button("다시 확인") { m.check(5) }.disabled(m.mcpChecking)
+          Button("다시 확인") { m.check(SetupModel.steps.count - 1) }.disabled(m.mcpChecking)
         }
       }
     }

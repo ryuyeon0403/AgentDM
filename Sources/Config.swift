@@ -3,7 +3,7 @@
 // 데이터 폴더(AGENTDM_HOME 으로 바꿀 수 있다 — 시험할 때 실제 폴더 대신 임시 폴더를 쓰려고):
 //   ~/Library/Application Support/AgentDM/
 //     config.json          앱 설정(이 파일의 AppConfig)
-//     bot/                 봇 홈 — claude 를 여기서 실행한다
+//     bot/                 봇 홈 — claude · codex 를 여기서 실행한다
 //       SOUL.md            캐릭터(이름·호칭·말투·성격·하지 말 것)
 //       MEMORY.md          봇이 기억할 것(봇이 스스로 고쳐 쓴다)
 //       skills/            봇이 쓸 수 있는 메모·절차
@@ -32,8 +32,16 @@ struct AppConfig: Codable, Equatable {
   var setupDone = false
 
   struct Engine: Codable, Equatable {
+    /// 채팅에 엔진을 따로 고르지 않았을 때 쓰는 엔진: "claude" | "codex"(비우면 깔린 쪽, 둘 다면 claude).
+    var defaultEngine = ""
     /// claude 실행 파일 경로(비우면 자동으로 찾는다).
     var claudePath = ""
+    /// codex 실행 파일 경로(비우면 자동으로 찾는다).
+    var codexPath = ""
+    /// codex --model(비우면 codex 기본값).
+    var codexModel = ""
+    /// codex 샌드박스(sandbox_mode). 기본 workspace-write(봇 홈 + 채팅 폴더만 쓰기). danger-full-access 는 기본으로 켜지 않는다.
+    var codexSandbox = "workspace-write"
     /// --permission-mode 값. 기본 acceptEdits(봇 홈 안 파일 고치기는 묻지 않음). bypassPermissions 같은 위험한 값은 기본으로 켜지 않는다.
     var permissionMode = "acceptEdits"
     /// --allowedTools(묻지 않고 쓸 도구). 봇이 채팅에 글을 올리는 chat.sh 는 앱이 따로 더한다.
@@ -81,7 +89,11 @@ extension AppConfig.Engine {
   init(from d: Decoder) throws {
     self.init()
     let c = try d.container(keyedBy: CodingKeys.self)
+    if let v = try? c.decode(String.self, forKey: .defaultEngine) { defaultEngine = v }
     if let v = try? c.decode(String.self, forKey: .claudePath) { claudePath = v }
+    if let v = try? c.decode(String.self, forKey: .codexPath) { codexPath = v }
+    if let v = try? c.decode(String.self, forKey: .codexModel) { codexModel = v }
+    if let v = try? c.decode(String.self, forKey: .codexSandbox) { codexSandbox = v }
     if let v = try? c.decode(String.self, forKey: .permissionMode) { permissionMode = v }
     if let v = try? c.decode([String].self, forKey: .allowedTools) { allowedTools = v }
     if let v = try? c.decode(String.self, forKey: .model) { model = v }

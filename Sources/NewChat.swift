@@ -23,11 +23,14 @@ enum NewChat {
   }
 
   /// 빈 채팅을 만들고 고른 뒤 입력칸에 포커스. 만든 KEY 를 돌려준다.
+  /// engine: 이 채팅이 쓸 엔진(nil 이면 지금 기본 엔진). 만들 때 meta "engine" 에 적어 둔다 — 나중에 기본 엔진이 바뀌어도 이 채팅은 그대로.
   @discardableResult
-  static func create(store: Store) -> String {
+  static func create(store: Store, engine: EngineKind? = nil) -> String {
     let key = nextKey()
     Chats.create(key, title: defaultTitle, headline: defaultTitle)
-    log("newchat key=\(key)")
+    let k = engine ?? EngineStatus.defaultKind
+    Chats.setMetaValue(key, "engine", k.rawValue)
+    log("newchat key=\(key) engine=\(k.rawValue)")
     store.reload()
     store.selected = key
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { App.shared.focusInput() }
@@ -47,11 +50,29 @@ enum NewChat {
   }
 }
 
-/// 사이드바 위 '새 채팅' 버튼.
+/// 사이드바 위 '새 채팅' 버튼. 엔진이 둘 다 깔려 있으면 옆 작은 메뉴로 엔진을 골라 만든다.
 struct NewChatButton: View {
   let action: () -> Void
+  var pick: ((EngineKind) -> Void)? = nil
+  @ObservedObject private var engines = EngineStatus.shared
   @State private var hover = false
   var body: some View {
+    HStack(spacing: 0) {
+      button
+      if let pick, engines.installed.count > 1 {
+        Menu {
+          ForEach(EngineKind.allCases) { k in
+            Button("\(k.label) 로 새 채팅\(k == EngineStatus.defaultKind ? " (기본)" : "")") { pick(k) }
+          }
+        } label: {
+          Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .foregroundStyle(Pal.accent).help("엔진을 골라 새 채팅")
+      }
+    }
+  }
+  private var button: some View {
     Button(action: action) {
       HStack(spacing: 4) {
         Image(systemName: "plus").font(.system(size: 11, weight: .bold))
@@ -61,6 +82,6 @@ struct NewChatButton: View {
       .padding(.horizontal, 8).frame(height: 26)
       .background(RoundedRectangle(cornerRadius: 6).fill(hover ? Pal.text.opacity(0.10) : Color.clear))
     }
-    .buttonStyle(.plain).help("새 채팅 (⌘N)").onHover { hover = $0 }
+    .buttonStyle(.plain).fixedSize().help("새 채팅 (⌘N)").onHover { hover = $0 }
   }
 }

@@ -1,9 +1,10 @@
 // 확인용 캡처 모드(AGENTDM_CAPTURE_DIR=<폴더>). 사용자의 키보드·마우스·클립보드를 쓰지 않는다.
 //   창은 모든 창 뒤(바탕화면 층)에 띄우고 포커스를 뺏지 않는다. 앱은 화면을 직접 캡처하지 않는다(권한 팝업 방지):
 //   찍을 때 창 번호를 요청 파일로 남기면 바깥 셸(scripts/capture-run.sh)이 screencapture -l <창 번호> 로 찍는다.
-//   1) 마법사 6단계: 예시 값으로 채운 뒤 단계마다 실제 상태 검사를 기다렸다가 찍는다.
-//   2) 마법사 완료 → 채팅 창에서 AGENTDM_CAPTURE_ASK(짧은 질문)를 실제 claude 로 보내고, 답 쓰는 중·끝난 뒤를 찍는다.
-//      AGENTDM_CAPTURE_SECOND 가 있으면 두 번째 질문(--resume 확인)도.
+//   1) 마법사 5단계: 예시 값으로 채운 뒤 단계마다 실제 상태 검사를 기다렸다가 찍는다.
+//   2) 마법사 완료 → 채팅 창에서 AGENTDM_CAPTURE_ASK(짧은 질문)를 실제 엔진으로 보내고, 답 쓰는 중·끝난 뒤를 찍는다.
+//      AGENTDM_CAPTURE_ENGINE=claude|codex 면 그 채팅의 엔진을 그것으로(없으면 기본 엔진).
+//      AGENTDM_CAPTURE_SECOND 가 있으면 두 번째 질문(세션 이어가기 확인)도.
 //   결과: <폴더>/wizard-N-*.png · chat-*.png · capture.log
 import AppKit
 
@@ -73,25 +74,27 @@ enum Capture {
     m.avatarId = "cat"
     m.jiraSite = "https://example.atlassian.net"
     m.jiraProjects = "DEMO"
-    let names = ["character", "claude", "codex", "github", "jira", "mcp"]
+    let names = ["character", "engine", "github", "jira", "mcp"]
     func step(_ i: Int) {
       if i >= names.count { m.finish(); return }
       if i > 0 { m.next() }   // 앞 단계 저장(캐릭터 → SOUL.md·avatar.png, Jira → config) + 다음 단계 검사 시작
       let done: () -> Bool = {
         switch i {
-        case 1: return m.claude.state != .checking && m.claude.state != .unknown
-        case 2: return m.codex.state != .checking && m.codex.state != .unknown
-        case 3: return m.github.state != .checking && m.github.state != .unknown
-        case 4, 5: return !m.mcpChecking && m.mcp != nil
+        case 1: return !m.engineChecking && m.claude.state != .unknown && m.codex.state != .unknown
+        case 2: return m.github.state != .checking && m.github.state != .unknown
+        case 3, 4: return !m.mcpChecking && (m.mcp != nil || m.mcpUnavailable)
         default: return true
         }
       }
       wait(i == 0 ? 1.5 : 75, until: done) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-          if i == 1 { note("Claude: \(m.claude.headline) \(m.claude.detail)") }
-          if i == 2 { note("Codex: \(m.codex.headline)") }
-          if i == 3 { note("GitHub: \(m.github.headline)") }
-          if i == 4 { note("MCP: \((m.mcp ?? []).map { "\($0.name)=\($0.status)" }.joined(separator: ", "))") }
+          if i == 1 {
+            note("Claude: \(m.claude.headline) \(m.claude.detail)")
+            note("Codex: \(m.codex.headline)")
+            note("기본 엔진 후보: \(m.readyEngines.map(\.rawValue)) → \(m.defaultEngine.rawValue)")
+          }
+          if i == 2 { note("GitHub: \(m.github.headline)") }
+          if i == 3 { note("MCP: \(m.mcpUnavailable ? "claude 없음" : (m.mcp ?? []).map { "\($0.name)=\($0.status)" }.joined(separator: ", "))") }
           shot(sw.window, "wizard-\(i + 1)-\(names[i])") { step(i + 1) }
         }
       }
@@ -109,6 +112,8 @@ enum Capture {
     let store = App.shared.store
     wait(3, until: { store.selected != nil && !store.tickets.isEmpty }) {
       guard let key = store.selected else { note("채팅 없음"); NSApp.terminate(nil); return }
+      if let e = env["AGENTDM_CAPTURE_ENGINE"].flatMap(EngineKind.init(rawValue:)) { ChatRunner.setEngine(key, e) }
+      note("엔진: \(ChatRunner.engineKind(key).rawValue) (기본 \(EngineStatus.defaultKind.rawValue), 설정 \(Config.shared.engine.defaultEngine))")
       let ask = env["AGENTDM_CAPTURE_ASK"] ?? "안녕! 한 문장으로 너를 소개해 줘."
       note("채팅 \(key) 에 보냄: \(ask)")
       var finished = false
@@ -121,7 +126,8 @@ enum Capture {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
               shot(w, "chat-2-roundtrip") {
                 for m in Chats.read(key) { note("[\(m.from)\(m.kind.isEmpty ? "" : "/\(m.kind)")] \(m.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }
-                note("세션: \(Chats.meta(key)["claudeSession"] ?? "-")")
+                let sk = ChatRunner.engineKind(key).sessionMetaKey
+                note("세션(\(sk)): \(Chats.meta(key)[sk] ?? "-")")
                 if env["AGENTDM_CAPTURE_SECOND"] != nil { second(key, w) } else { NSApp.terminate(nil) }
               }
             }
@@ -139,6 +145,8 @@ enum Capture {
     wait(240, until: { finished }) {
       DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
         if let last = Chats.read(key).last { note("[\(last.from)] \(last.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }
+        let sk = ChatRunner.engineKind(key).sessionMetaKey
+        note("세션(\(sk)) 두 번째 뒤: \(Chats.meta(key)[sk] ?? "-")")
         shot(w, "chat-3-resume") { NSApp.terminate(nil) }
       }
     }
