@@ -34,7 +34,18 @@ final class UsageMonitor: ObservableObject {
     tick = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.now = Date() }
   }
 
+  /// 소개 스크린샷용 가짜 값(AGENTDM_DEMO_USAGE=1 일 때만 — 평소 앱은 읽지 않는다). 실제 계정 사용량을 찍지 않으려고.
+  static var demo: Bool { ProcessInfo.processInfo.environment["AGENTDM_DEMO_USAGE"] == "1" }
+
   func refresh() {
+    if UsageMonitor.demo {
+      let now = Date(), h: TimeInterval = 3600, d: TimeInterval = 86400, margin: TimeInterval = 30
+      claude = ProviderUsage(session: UsageWindow(used: 12, reset: now + 2 * h + 10 * 60 + margin), week: UsageWindow(used: 31, reset: now + 4 * d + margin))
+      codex = ProviderUsage(session: UsageWindow(used: 8, reset: now + 3 * h + margin), week: UsageWindow(used: 22, reset: now + 5 * d + margin))
+      updated = now; self.now = now; failed = false
+      log("usage demo values")
+      return
+    }
     guard !loading else { return }
     loading = true
     DispatchQueue.global(qos: .utility).async {
