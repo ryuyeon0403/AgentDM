@@ -47,13 +47,13 @@ The build is ad-hoc signed, so macOS may not let the app send notifications. Eve
 
 Once a DMG appears on the [Releases](https://github.com/ryuyeon0403/AgentDM/releases) page, you can open it and drag AgentDM to Applications.
 
-The DMG won't be notarized by Apple, so macOS will block the app the first time. To open it:
+The DMG won't be notarized by Apple, so macOS will block it the first time you open it, and again after each update. To open it:
 
 1. Open AgentDM once and dismiss the warning.
 2. Go to **System Settings → Privacy & Security**.
-3. Scroll down to the message about AgentDM and click **Open Anyway**.
+3. Scroll down to the message about AgentDM, click **Open Anyway**, then confirm.
 
-If you'd rather not do that, build from source instead.
+A Mac managed by your company may not allow this. If that's the case, or you'd rather not do it, build from source instead.
 
 ## First run
 

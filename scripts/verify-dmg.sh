@@ -51,6 +51,12 @@ for k in CFBundleShortVersionString CFBundleVersion; do
   [[ "$v" == "$VERSION" ]] || die "$k=$v, VERSION=$VERSION"
 done
 [[ -f "$APP/Contents/Resources/LICENSE" ]] || die "LICENSE 없음"
+# 화면 언어: 저장소의 Resources/<언어>.lproj 와 대시보드 번역이 빠짐없이 들어갔는지 본다.
+for f in "$H"/Resources/*.lproj/*; do
+  cmp -s "$f" "$APP/Contents/Resources/${f:h:t}/${f:t}" || die "언어 파일 없음 또는 다름: ${f:h:t}/${f:t}"
+done
+cmp -s "$H/dashboard/i18n.js" "$APP/Contents/Resources/dashboard/i18n.js" || die "대시보드 i18n.js 없음 또는 다름"
+print "언어 $(print -- "$APP"/Contents/Resources/*.lproj(N:t:r))"
 print "버전 $VERSION"
 "$H/scripts/check-arch.sh" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"

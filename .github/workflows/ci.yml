@@ -25,6 +25,8 @@ jobs:
           for f in build.sh scripts/*.sh; do zsh -n "$f"; done
           plutil -lint Info.plist
           ruby -c packaging/agentdm.rb
+      - name: Check translations
+        run: scripts/check-l10n.sh
       # No signing secrets here: this always builds an ad-hoc signed DMG.
       - name: Build and package (ad-hoc signed)
         run: scripts/package.sh

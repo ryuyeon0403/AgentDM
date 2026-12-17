@@ -8,7 +8,7 @@ set -euo pipefail
 cd "${0:A:h}/.."
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir "$T/data"
-swiftc -swift-version 5 -target "$(uname -m)-apple-macos14.0" -Onone -j "$(sysctl -n hw.ncpu)" Sources/*.swift -o "$T/app" \
+swiftc -swift-version 5 -target "arm64-apple-macos14.0" -Onone -j "$(sysctl -n hw.ncpu)" Sources/*.swift -o "$T/app" \
   -emit-localized-strings -emit-localized-strings-path "$T/data" 2> "$T/err" || { cat "$T/err"; exit 1; }
 for f in Resources/*.lproj/*.strings*(N); do plutil -lint -s "$f"; plutil -convert json -o "$T/${f:h:t:r}.${f:t}.json" "$f"; done
 python3 scripts/check-l10n.py "$T"

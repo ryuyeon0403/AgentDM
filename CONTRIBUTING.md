@@ -66,10 +66,12 @@ You need `ffmpeg`, and your terminal needs Screen Recording permission. To chang
 
 ## Before you open a pull request
 
-- `./build.sh` and `./scripts/check-l10n.sh` both succeed.
+- `./build.sh` and `./scripts/check-l10n.sh` both succeed. CI runs the translation check too, then builds and verifies a DMG.
 - If you changed the UI, include a screenshot, and check it in both light and dark appearance.
 - Screenshots, logs and sample data contain no real names, email addresses, tokens or private chats.
 - The app never asks for or stores passwords or tokens. Please keep it that way.
 - Permission modes that skip every check stay off by default.
+
+The app version lives only in `VERSION`; maintainers change it when they release. See [docs/release.md](docs/release.md).
 
 By contributing, you agree that your work is released under the [MIT License](LICENSE).
