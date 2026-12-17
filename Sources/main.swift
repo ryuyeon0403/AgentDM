@@ -29,37 +29,7 @@ func openURL(_ cmd: String, _ items: [String: String], background: Bool) -> Int3
 }
 
 func cli(_ a: [String]) -> Int32 {
-  let usage = """
-  사용법:
-    chat.sh post <KEY> "<text>" [--image <path>]... [--thread <부모 id>]   봇 글(이미지 여러 장 가능, 글 없이 이미지만도)을 올린다 (창을 안 보고 있으면 알림).
-                                    새 메시지 id 를 출력한다. --thread: 그 메시지의 스레드 답글로(오너 답글 알림에 부모 id 가 온다)
-    chat.sh react <KEY> <메시지 id> <이모지> [--remove]   봇 이름으로 이모지 반응을 단다(--remove 로 뗀다). 알림·깨우기 없음
-    chat.sh ids <KEY> [<개수>]       최근 메시지 id · 보낸 이 · 첫 줄(기본 10개, 스레드 답글은 ↳ 로)
-    chat.sh post <KEY> "<설명>" --diff <repo> <commit> [-- <파일>...]   코드 변경을 diff 로 (VS Code 처럼 보임, -- 뒤는 끝까지 파일)
-    chat.sh post <KEY> "<설명>" --diff-file <patch|->                    미커밋 변경 등 patch 파일로 (git diff > x.patch)
-    chat.sh open <KEY>              그 티켓 대화창을 연다
-    chat.sh archive <KEY> [--reason "운영 반영"]   목록에서 정리(chats/archive/ 로 보관, 새 메시지가 오면 자동으로 다시 나타남)
-    chat.sh unarchive <KEY>         정리한 채팅을 목록으로 되돌린다
-    chat.sh list [--archived]       KEY · 제목 · 마지막 시각 · 상태
-    chat.sh dashboard open          Jira 대시보드 창 (⌘D)
-    chat.sh dashboard refresh [--file <json>]   Jira(읽기 전용)에서 다시 불러오기 · 또는 봇이 만든 JSON 넣기
-    chat.sh deploy-refresh [--fetch]  일감 배포 단계(dev/fin/master) 바로 다시 계산 → 목록 배지 갱신 (--fetch: 먼저 git fetch origin)
-    chat.sh workers [list]          지금 일하는 워커(수동 표시)
-    chat.sh workers set "<제목>"     워커 작업 중 표시를 직접 켠다(감지 실패 대비, 3시간 뒤 자동 해제)
-    chat.sh workers clear ["<제목>"] 직접 켠 표시를 끈다(제목 없으면 전부)
-    chat.sh status <KEY> working "<문구>" [--anim alternate|random|swim|dance|draw]   봇이 일하는 중(날기·춤·그리기 봇 그림 + 문구, 기본 alternate: 직전과 다르게 + 20초마다 번갈아, 30분 지나면 자동 해제)
-    chat.sh status <KEY> idle               진행 표시 끄기 (post 하면 자동으로 꺼짐)
-    chat.sh send <KEY> "<text>" [--image <path>]...   오너 이름으로 봇에게 보낸다 (창 입력칸과 같음)
-    chat.sh new <KEY> "<제목>" ["<요약>"] ["<url>"] [--parent <부모KEY>]   새 일감 대화를 열고 봇에게 설명을 부탁한다
-                                    (--parent: 왼쪽 목록에서 그 채팅 아래에 묶어 보인다. 이미 있는 대화면 부모만 바꾼다)
-    chat.sh parent <KEY> <부모KEY>   채팅을 다른 채팅 아래로 묶는다(트리) · chat.sh parent <KEY> --clear 로 풀기
-    chat.sh rename <옛KEY> <새KEY> ["<제목>"] ["<url>"]   채팅 KEY 를 바꾼다(빈 CHAT-… 채팅을 Jira 번호로 이어 가기 등).
-                                    대화·첨부·진행 표시·자식 채팅의 parent 를 함께 옮긴다. 새KEY 채팅이 이미 있으면 에러
-    chat.sh delete <KEY>            채팅 삭제(영구 삭제 아님: chats/trash/<KEY>-<시각>/ 로 옮김, 자식 채팅의 parent 는 풀림)
-    chat.sh delete-msg <KEY> <메시지 id>...   메시지만 삭제(스레드 답글·반응도 함께). 지운 줄은 chats/trash/<KEY>-messages.jsonl 에
-                                    원문 그대로(deletedAt 추가) 남는다. id 는 chat.sh ids 로
-    chat.sh notify "<제목>" "<내용>" ["<url>"]        일반 알림만
-  """
+  let usage = TextResource.text("cli-usage", "txt")
   guard let cmd = a.first else { FileHandle.standardError.write(usage.data(using: .utf8)!); return 2 }
   let arg = { (i: Int) in a.count > i ? a[i] : "" }
   switch cmd {
@@ -91,18 +61,18 @@ func cli(_ a: [String]) -> Int32 {
         let path = (a[i + 1] as NSString).expandingTildeInPath
         let data = path == "-" ? FileHandle.standardInput.readDataToEndOfFile() : FileManager.default.contents(atPath: path)
         guard let patch = data.flatMap({ String(data: $0, encoding: .utf8) }), looksLikePatch(patch) else {
-          FileHandle.standardError.write("diff 형식이 아니에요: \(path)\n".data(using: .utf8)!); return 2
+          FileHandle.standardError.write(L("Not a diff: \(path)\n").data(using: .utf8)!); return 2
         }
-        diffs.append(DiffPayload(title: path == "-" ? "변경 사항" : (path as NSString).lastPathComponent, repo: "", commit: "", patch: patch))
+        diffs.append(DiffPayload(title: path == "-" ? L("Changes") : (path as NSString).lastPathComponent, repo: "", commit: "", patch: patch))
         i += 2
       } else if a[i] == "--image" || a[i] == "-i" {
         guard i + 1 < a.count else { print(usage); return 2 }
         let src = URL(fileURLWithPath: (a[i + 1] as NSString).expandingTildeInPath)
         guard FileManager.default.fileExists(atPath: src.path) else {
-          FileHandle.standardError.write("이미지가 없어요: \(src.path)\n".data(using: .utf8)!); return 2
+          FileHandle.standardError.write(L("Image not found: \(src.path)\n").data(using: .utf8)!); return 2
         }
         guard let saved = Chats.saveAttachment(key, file: src) else {
-          FileHandle.standardError.write("이미지 형식이 아니에요: \(src.path)\n".data(using: .utf8)!); return 2
+          FileHandle.standardError.write(L("Not an image: \(src.path)\n").data(using: .utf8)!); return 2
         }
         images.append(saved); i += 2
       } else { texts.append(a[i]); i += 1 }
@@ -119,7 +89,7 @@ func cli(_ a: [String]) -> Int32 {
       return d
     }()
     if let t = thread, !Chats.read(key).flatMap(\.flat).contains(where: { $0.uid == t }) {
-      FileHandle.standardError.write("그런 메시지가 없어요: \(key) \(t)\n".data(using: .utf8)!); return 2
+      FileHandle.standardError.write(L("No such message: \(key) \(t)\n").data(using: .utf8)!); return 2
     }
     if cmd == "post" {
       let id = Chats.append(key, from: "bot", text: text, images: images, diff: diff, thread: thread)
@@ -143,7 +113,7 @@ func cli(_ a: [String]) -> Int32 {
     let key = arg(1), target = arg(2), emoji = arg(3)
     guard validKey(key), !target.isEmpty, !emoji.isEmpty else { print(usage); return 2 }
     guard Chats.read(key).flatMap(\.flat).contains(where: { $0.uid == target }) else {
-      FileHandle.standardError.write("그런 메시지가 없어요: \(key) \(target) (id 는 chat.sh post 출력 · 오너 답글 알림의 부모 id)\n".data(using: .utf8)!); return 2
+      FileHandle.standardError.write(L("No such message: \(key) \(target) (ids come from chat.sh post or chat.sh ids)\n").data(using: .utf8)!); return 2
     }
     Chats.react(key, target: target, emoji: emoji, by: "bot", add: !a.contains("--remove"))
     return 0
@@ -155,12 +125,12 @@ func cli(_ a: [String]) -> Int32 {
     while i < a.count {
       if a[i] == "--anim" {
         guard i + 1 < a.count, ["swim", "dance", "draw", "alternate", "random"].contains(a[i + 1]) else {
-          FileHandle.standardError.write("--anim 은 swim | dance | draw | alternate | random 이에요\n".data(using: .utf8)!); return 2
+          FileHandle.standardError.write(L("--anim must be swim | dance | draw | alternate | random\n").data(using: .utf8)!); return 2
         }
         anim = a[i + 1]; i += 2
       } else { text = text.isEmpty ? a[i] : text + " " + a[i]; i += 1 }
     }
-    Chats.writeStatus(key, working: state == "working", text: state == "working" ? (text.isEmpty ? "작업 중…" : text) : "",
+    Chats.writeStatus(key, working: state == "working", text: state == "working" ? (text.isEmpty ? L("Working…") : text) : "",
                       anim: anim)
     return 0
   case "archive":
@@ -170,26 +140,26 @@ func cli(_ a: [String]) -> Int32 {
     while i < a.count {
       if a[i] == "--reason", i + 1 < a.count { reason = a[i + 1]; i += 2 } else { reason = reason.isEmpty ? a[i] : reason + " " + a[i]; i += 1 }
     }
-    if Chats.isArchived(key) { print("이미 정리된 채팅이에요: \(key)"); return 0 }
-    guard Chats.archive(key, reason: reason) else { FileHandle.standardError.write("그런 채팅이 없어요: \(key)\n".data(using: .utf8)!); return 2 }
-    print("정리했어요: \(key) (되돌리기: chat.sh unarchive \(key))")
+    if Chats.isArchived(key) { print(L("Already archived: \(key)")); return 0 }
+    guard Chats.archive(key, reason: reason) else { FileHandle.standardError.write(L("No such chat: \(key)\n").data(using: .utf8)!); return 2 }
+    print(L("Archived \(key) (undo: chat.sh unarchive \(key))"))
     return 0
   case "unarchive":
     let key = arg(1)
     guard validKey(key) else { print(usage); return 2 }
-    if Chats.exists(Chats.jsonl(key)) && !Chats.exists(Chats.jsonl(key, in: Chats.archiveDir)) { print("이미 목록에 있어요: \(key)"); return 0 }
-    guard Chats.unarchive(key) else { FileHandle.standardError.write("정리된 채팅이 아니에요: \(key)\n".data(using: .utf8)!); return 2 }
-    print("목록으로 되돌렸어요: \(key)")
+    if Chats.exists(Chats.jsonl(key)) && !Chats.exists(Chats.jsonl(key, in: Chats.archiveDir)) { print(L("Already in the list: \(key)")); return 0 }
+    guard Chats.unarchive(key) else { FileHandle.standardError.write(L("Not an archived chat: \(key)\n").data(using: .utf8)!); return 2 }
+    print(L("Restored to the list: \(key)"))
     return 0
   case "list":
     // KEY · 제목 · 마지막 시각 · 상태 (탭으로 구분)
     let archivedOnly = a.contains("--archived")
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"
     let rows: [(Ticket, String)] = archivedOnly
-      ? Chats.tickets(in: Chats.archiveDir).filter { Chats.isArchived($0.key) }.map { ($0, "정리됨") }
+      ? Chats.tickets(in: Chats.archiveDir).filter { Chats.isArchived($0.key) }.map { ($0, L("archived")) }
       : Chats.tickets().map { t in
           let st = Chats.readStatus(t.key)
-          return (t, st?.active == true ? "진행 중: \(st!.text)" : "대기")
+          return (t, st?.active == true ? L("working: \(st!.text)") : L("idle"))
         }
     for (t, state) in rows.sorted(by: { $0.0.lastTs > $1.0.lastTs }) {
       print([t.key, t.title, t.lastTs == .distantPast ? "-" : f.string(from: t.lastTs), state].joined(separator: "\t"))
@@ -205,7 +175,7 @@ func cli(_ a: [String]) -> Int32 {
     case "", "list":
       let f = DateFormatter(); f.dateFormat = "HH:mm"
       for w in Workers.manual() {
-        print([w.title, "\(Int(Date().timeIntervalSince(w.since) / 60))분째", f.string(from: w.since), w.source].joined(separator: "\t"))
+        print([w.title, L("\(Int(Date().timeIntervalSince(w.since) / 60)) min"), f.string(from: w.since), w.source].joined(separator: "\t"))
       }
       return 0
     default: print(usage); return 2
@@ -218,10 +188,11 @@ func cli(_ a: [String]) -> Int32 {
         if let err = Dash.importFile((a[3] as NSString).expandingTildeInPath) { FileHandle.standardError.write("\(err)\n".data(using: .utf8)!); return 2 }
       } else {
         let o = Dash.refresh()
-        if let e = o["error"] as? String { FileHandle.standardError.write("갱신 실패(이전 데이터 유지): \(e)\n".data(using: .utf8)!); return 1 }
+        if let e = o["error"] as? String { FileHandle.standardError.write(L("Refresh failed (keeping the previous data): \(e)\n").data(using: .utf8)!); return 1 }
       }
       let o = Dash.previous() ?? [:]
-      print("갱신했어요: 일감 \((o["issues"] as? [Any])?.count ?? 0)건 · \(o["source"] ?? "") · \(DASH_DATA)")
+      let n = (o["issues"] as? [Any])?.count ?? 0, src = o["source"] as? String ?? ""
+      print(L("Updated \(n) issues · \(src) · \(DASH_DATA)"))
       _ = openURL("dashboard-reload", [:], background: true)
       return 0
     default: print(usage); return 2
@@ -240,9 +211,9 @@ func cli(_ a: [String]) -> Int32 {
     if cmd == "deploy-refresh" { Deploy.write(r, force: true) }
     for k in Deploy.chatKeys().sorted() {
       let d = (r.detail[k] ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key):\($0.value.joined(separator: ",").isEmpty ? "-" : $0.value.joined(separator: ","))" }
-      print([k, r.stages[k] ?? "-", d.isEmpty ? "(커밋 없음)" : d.joined(separator: " ")].joined(separator: "\t"))
+      print([k, r.stages[k] ?? "-", d.isEmpty ? L("(no commits)") : d.joined(separator: " ")].joined(separator: "\t"))
     }
-    if cmd == "deploy-refresh" { print("갱신했어요: \(Deploy.cachePath)") }
+    if cmd == "deploy-refresh" { print(L("Updated: \(Deploy.cachePath)")) }
     return 0
   case "open":
     guard validKey(arg(1)) else { print(usage); return 2 }
@@ -250,17 +221,17 @@ func cli(_ a: [String]) -> Int32 {
   case "parent":
     let key = arg(1), p = arg(2)
     guard validKey(key), p == "--clear" || validKey(p), a.count == 3 else { print(usage); return 2 }
-    guard p != key else { FileHandle.standardError.write("자기 자신을 부모로 둘 수 없어요\n".data(using: .utf8)!); return 2 }
+    guard p != key else { FileHandle.standardError.write(L("A chat can’t be its own parent\n").data(using: .utf8)!); return 2 }
     guard Chats.exists(Chats.jsonl(key)) || Chats.exists(Chats.metaPath(key)) else {
-      FileHandle.standardError.write("그런 채팅이 없어요(정리된 채팅이면 먼저 unarchive): \(key)\n".data(using: .utf8)!); return 2
+      FileHandle.standardError.write(L("No such chat (if it’s archived, unarchive it first): \(key)\n").data(using: .utf8)!); return 2
     }
     if p != "--clear" && !Chats.exists(Chats.jsonl(p)) && !Chats.isArchived(p) {
-      FileHandle.standardError.write("(참고) 부모 채팅 \(p) 이 아직 없어요 — 생기면 그 아래로 묶여요\n".data(using: .utf8)!)
+      FileHandle.standardError.write(L("Note: parent chat \(p) doesn’t exist yet — this chat will nest under it once it does\n").data(using: .utf8)!)
     }
     let m = Chats.meta(key)
     // writeMeta 는 정리된 채팅을 되살리므로 여기서는 쓰지 않는 경로만: 위 guard 로 활성 채팅만 온다.
     Chats.writeMeta(key, title: m["title"] ?? "", summary: m["summary"] ?? "", url: m["url"] ?? "", parent: p == "--clear" ? "" : p)
-    print(p == "--clear" ? "부모 연결을 풀었어요: \(key)" : "\(key) → \(p) 아래로 묶었어요")
+    print(p == "--clear" ? L("Removed the parent of \(key)") : L("\(key) is now under \(p)"))
     return 0
   case "new":
     // --parent <KEY> 는 위치와 상관없이 뽑아 낸다(나머지는 순서대로 제목·요약·url).
@@ -279,8 +250,8 @@ func cli(_ a: [String]) -> Int32 {
     return openURL("new", ["key": key, "fresh": fresh ? "1" : "0"], background: true)  // 포커스 뺏지 않기
   case "delete":
     guard a.count == 2, validKey(arg(1)) else { print(usage); return 2 }
-    guard let dst = Chats.delete(arg(1)) else { FileHandle.standardError.write("그런 채팅이 없어요: \(arg(1))\n".data(using: .utf8)!); return 2 }
-    print("삭제했어요(휴지통): \(dst)")
+    guard let dst = Chats.delete(arg(1)) else { FileHandle.standardError.write(L("No such chat: \(arg(1))\n").data(using: .utf8)!); return 2 }
+    print(L("Moved to trash: \(dst)"))
     return 0
   case "delete-msg":
     // chat.sh delete-msg <KEY> <id>... — 앱의 '메시지 삭제'와 같은 처리(휴지통에 남기고 jsonl 을 바꿔 끼움). 앱은 파일 감시로 다시 그린다.
@@ -289,10 +260,10 @@ func cli(_ a: [String]) -> Int32 {
     do {
       let r = try Chats.deleteMessages(key, uids: ids)
       let missing = ids.filter { !r.uids.contains($0) }
-      print("삭제했어요: 메시지 \(r.uids.count - r.replies)개" + (r.replies > 0 ? " + 스레드 답글 \(r.replies)개" : "")
-            + (r.reactionLines > 0 ? " · 반응 줄 \(r.reactionLines)개" : "") + " → \(Chats.messageTrashPath(key))")
+      print(L("Deleted \(r.uids.count - r.replies) messages") + (r.replies > 0 ? L(" + \(r.replies) thread replies") : "")
+            + (r.reactionLines > 0 ? L(" · \(r.reactionLines) reaction lines") : "") + " → \(Chats.messageTrashPath(key))")
       print(r.uids.joined(separator: " "))
-      if !missing.isEmpty { FileHandle.standardError.write("없는 id(건너뜀): \(missing.joined(separator: " "))\n".data(using: .utf8)!) }
+      if !missing.isEmpty { FileHandle.standardError.write(L("Skipped unknown ids: \(missing.joined(separator: " "))\n").data(using: .utf8)!) }
       return 0
     } catch let e as Chats.MsgDeleteError {
       FileHandle.standardError.write("\(e.msg)\n".data(using: .utf8)!); return 1
@@ -304,7 +275,7 @@ func cli(_ a: [String]) -> Int32 {
     if let err = Chats.rename(arg(1), to: arg(2), title: arg(3), url: arg(4)) {
       FileHandle.standardError.write("\(err)\n".data(using: .utf8)!); return 1
     }
-    print("\(arg(1)) → \(arg(2)) 로 바꿨어요")
+    print(L("Renamed \(arg(1)) → \(arg(2))"))
     return 0
   case "notify":
     return openURL("notify", ["title": arg(1), "body": arg(2), "url": arg(3)], background: true)
@@ -333,8 +304,8 @@ func git(_ repo: String, _ args: [String]) -> (Int32, String, String) {
 /// git show -U3 <commit> -- <파일> 로 patch 를 만든다(제목 = 커밋 제목).
 func gitDiff(repo: String, commit: String, files: [String]) -> Result<DiffPayload, CLIError> {
   let (c1, patch, e1) = git(repo, ["show", "-U3", "--no-color", "--no-ext-diff", "--format=", commit, "--"] + files)
-  guard c1 == 0 else { return .failure(CLIError(msg: "git show 실패: \(e1.trimmingCharacters(in: .whitespacesAndNewlines))")) }
-  guard looksLikePatch(patch) else { return .failure(CLIError(msg: "바뀐 내용이 없어요: \(commit) \(files.joined(separator: " "))")) }
+  guard c1 == 0 else { return .failure(CLIError(msg: L("git show failed: \(e1.trimmingCharacters(in: .whitespacesAndNewlines))"))) }
+  guard looksLikePatch(patch) else { return .failure(CLIError(msg: L("Nothing changed: \(commit) \(files.joined(separator: " "))"))) }
   let subject = git(repo, ["log", "-1", "--format=%s", commit]).1.trimmingCharacters(in: .whitespacesAndNewlines)
   let short = git(repo, ["rev-parse", "--short", commit]).1.trimmingCharacters(in: .whitespacesAndNewlines)
   return .success(DiffPayload(title: subject, repo: repo, commit: short.isEmpty ? commit : short, patch: patch))
@@ -370,8 +341,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     AppearanceMode.apply()   // 화면 모드(시스템/라이트/다크) — 저장된 선택
     buildMenu()
     openDashboardAction = { App.shared.showDashboard() }
-    let reply = UNTextInputNotificationAction(identifier: REPLY, title: "답장", options: [],
-                                              textInputButtonTitle: "보내기", textInputPlaceholder: "\(DISPLAY_NAME)에게")
+    let reply = UNTextInputNotificationAction(identifier: REPLY, title: L("Reply"), options: [],
+                                              textInputButtonTitle: L("Send"), textInputPlaceholder: L("Message \(DISPLAY_NAME)"))
     UNUserNotificationCenter.current().setNotificationCategories(
       [UNNotificationCategory(identifier: CATEGORY, actions: [reply], intentIdentifiers: [], options: [])])
     // 시험 하네스(별도 번들 사본)는 알림 권한을 묻지 않고, 창은 하네스가 띄운다.
@@ -411,7 +382,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
       // 이미 있는 대화면 post 가 알림을 보냈으니 '새 일감' 알림을 또 띄우지 않는다.
       guard q["fresh"] == "1" else { break }
       let m = Chats.meta(key)
-      notify(title: "새 Jira 일감 \(key)", body: m["title"] ?? "", key: key, url: m["url"] ?? "", id: "new-\(key)")
+      notify(title: L("New Jira issue \(key)"), body: m["title"] ?? "", key: key, url: m["url"] ?? "", id: "new-\(key)")
       if q["fresh"] == "1" { askBotToExplain(key) }
     case "open":
       if validKey(key) { showWindow(key) }
@@ -529,6 +500,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
   }
 
   // ── 설정 마법사 ──
+  @objc func chooseLanguage(_ sender: NSMenuItem) { AppLanguage.choose(sender.representedObject as? String) }
   @objc func openSetup() { showSetup(step: 0) }
   func showSetup(step: Int) {
     handled = true
@@ -613,42 +585,43 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
     let main = NSMenu()
     let appItem = NSMenuItem(); main.addItem(appItem)
     let appMenu = NSMenu()
-    let setup = NSMenuItem(title: "설정 마법사…", action: #selector(App.openSetup), keyEquivalent: ","); setup.target = self
+    let setup = NSMenuItem(title: L("Setup Wizard…"), action: #selector(App.openSetup), keyEquivalent: ","); setup.target = self
     appMenu.addItem(setup)
+    appMenu.addItem(AppLanguage.menuItem())
     appMenu.addItem(.separator())
-    appMenu.addItem(withTitle: "\(APP_NAME) 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: L("Quit \(APP_NAME)"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     appItem.submenu = appMenu
     let fileItem = NSMenuItem(); main.addItem(fileItem)
-    let file = NSMenu(title: "파일")
-    let nc = NSMenuItem(title: "새 채팅", action: #selector(App.newChat), keyEquivalent: "n"); nc.target = self
+    let file = NSMenu(title: L("File"))
+    let nc = NSMenuItem(title: L("New Chat"), action: #selector(App.newChat), keyEquivalent: "n"); nc.target = self
     file.addItem(nc)
-    let stop = NSMenuItem(title: "응답 멈추기", action: #selector(App.stopReply), keyEquivalent: "."); stop.target = self
+    let stop = NSMenuItem(title: L("Stop Response"), action: #selector(App.stopReply), keyEquivalent: "."); stop.target = self
     file.addItem(stop)
     file.addItem(.separator())
-    let del = NSMenuItem(title: "채팅 삭제", action: #selector(App.deleteChat), keyEquivalent: "\u{8}")
+    let del = NSMenuItem(title: L("Delete Chat"), action: #selector(App.deleteChat), keyEquivalent: "\u{8}")
     del.keyEquivalentModifierMask = [.command]; del.target = self
     file.addItem(del)
     fileItem.submenu = file
     let editItem = NSMenuItem(); main.addItem(editItem)
-    let edit = NSMenu(title: "편집")
-    edit.addItem(withTitle: "실행 취소", action: Selector(("undo:")), keyEquivalent: "z")
-    edit.addItem(withTitle: "실행 복귀", action: Selector(("redo:")), keyEquivalent: "Z")
+    let edit = NSMenu(title: L("Edit"))
+    edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+    edit.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
     edit.addItem(.separator())
-    edit.addItem(withTitle: "오려두기", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-    edit.addItem(withTitle: "복사하기", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-    edit.addItem(withTitle: "붙여넣기", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-    edit.addItem(withTitle: "전체 선택", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    edit.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
     editItem.submenu = edit
     let winItem = NSMenuItem(); main.addItem(winItem)
-    let win = NSMenu(title: "윈도우")
-    let dash = NSMenuItem(title: "Jira 대시보드", action: #selector(App.showDashboard), keyEquivalent: "d"); dash.target = self
+    let win = NSMenu(title: L("Window"))
+    let dash = NSMenuItem(title: L("Jira Dashboard"), action: #selector(App.showDashboard), keyEquivalent: "d"); dash.target = self
     win.addItem(dash)
     // 여러 열 보기 ↔ 한 채팅 보기(⌘\). 연 열 목록은 모드를 바꿔도 기억한다.
-    let cols = NSMenuItem(title: "여러 열 보기 전환", action: #selector(App.toggleColumns), keyEquivalent: "\\"); cols.target = self
+    let cols = NSMenuItem(title: L("Toggle Columns"), action: #selector(App.toggleColumns), keyEquivalent: "\\"); cols.target = self
     win.addItem(cols)
     win.addItem(.separator())
-    win.addItem(withTitle: "닫기", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-    win.addItem(withTitle: "최소화", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+    win.addItem(withTitle: L("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    win.addItem(withTitle: L("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
     winItem.submenu = win
     NSApp.mainMenu = main
   }

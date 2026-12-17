@@ -5,7 +5,7 @@
 // 열리면 <body class="dopen">, 할일이면 Drawer 에 .is-todo (강조색은 그때만).
 // 닫기: ✕ · Esc · Drawer 바깥 클릭(호스트가 data-opens-drawer 요소를 누른 경우는 제외).
 (function () {
-  const STATUS = {todo: '할 일', progress: '작업 중', review: '리뷰 요청', done: '반영완료'};
+  const STATUS = {todo: t('To do'), progress: t('In progress'), review: t('In review'), done: t('Shipped')};
   const ICON = {   // 상태는 색이 아니라 아이콘 모양으로 구분
     todo: '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
     progress: '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 1.5a4.5 4.5 0 0 1 0 9z" fill="currentColor"/></svg>',
@@ -14,43 +14,43 @@
   };
   // 데이터가 없을 때 보이는 예시(실제 일감 아님)
   const INFO = {
-    'DEMO-1': {as: '예시: 버튼을 두 번 누르면 요청이 두 번 감.', to: '예시: 요청 중에는 버튼을 잠근다.', cmts: [['리뷰어', '01/02', '확인했어요.']], att: 0, reporter: '예시'},
+    'DEMO-1': {as: 'Example: double-clicking the button sends the request twice.', to: 'Example: lock the button while a request is in flight.', cmts: [['Reviewer', '01/02', 'Looks good.']], att: 0, reporter: 'Example'},
   };
   const $ = id => document.getElementById(id);
   const el = $('drawer');
   const D = {current: null, onOpen: null, onClose: null, jira: ((window.AGENTDM && window.AGENTDM.jiraSite) ? window.AGENTDM.jiraSite.replace(/\/$/, '') + '/browse/' : ''), STATUS, ICON, INFO};
 
-  D.open = function (t) {
-    // 실제 데이터(t.as/t.to/t.comments/t.attachments/t.reporter)가 있으면 그것, 없으면 예시(INFO)
-    const real = 'comments' in t || 'desc' in t;
-    const inf = real ? {as: t.as || t.desc, to: t.to, cmts: (t.comments || []).map(c => [c.who, c.when, c.text]),
-      att: (t.attachments || []).length, attNames: (t.attachments || []).map(a => a.name), reporter: t.reporter} : (INFO[t.key] || {});
-    D.current = t;
-    el.classList.toggle('is-todo', t.status === 'todo');
-    $('dKey').textContent = t.key;
-    $('dTitle').textContent = t.title;
-    $('dStat').innerHTML = `${ICON[t.status]}<span>${STATUS[t.status]}</span>`;
-    $('dPrio').textContent = t.prio;
-    $('dEx').textContent = t.example ? '예시 일감' : real ? (t.statusName || '') : '설명·댓글 예시';
+  D.open = function (it) {
+    // 실제 데이터(it.as/it.to/it.comments/it.attachments/it.reporter)가 있으면 그것, 없으면 예시(INFO)
+    const real = 'comments' in it || 'desc' in it;
+    const inf = real ? {as: it.as || it.desc, to: it.to, cmts: (it.comments || []).map(c => [c.who, c.when, c.text]),
+      att: (it.attachments || []).length, attNames: (it.attachments || []).map(a => a.name), reporter: it.reporter} : (INFO[it.key] || {});
+    D.current = it;
+    el.classList.toggle('is-todo', it.status === 'todo');
+    $('dKey').textContent = it.key;
+    $('dTitle').textContent = it.title;
+    $('dStat').innerHTML = `${ICON[it.status]}<span>${STATUS[it.status]}</span>`;
+    $('dPrio').textContent = it.prio;
+    $('dEx').textContent = it.example ? t('Example issue') : real ? (it.statusName || '') : t('Example details');
     $('dEx').style.display = $('dEx').textContent ? '' : 'none';
-    $('dPeople').textContent = `${(window.AGENTDM && window.AGENTDM.ownerName) || '나'} / ${inf.reporter || '—'}`;
-    const old = t.oldAfter != null ? t.age >= t.oldAfter : t.age > 10;
-    $('dDate').innerHTML = `${t.created} / ${t.updated}` + (old ? ` <span class="dw-old">· ${t.age}일째</span>` : '');
+    $('dPeople').textContent = `${(window.AGENTDM && window.AGENTDM.ownerName) || t('You')} / ${inf.reporter || '—'}`;
+    const old = it.oldAfter != null ? it.age >= it.oldAfter : it.age > 10;
+    $('dDate').innerHTML = `${it.created} / ${it.updated}` + (old ? ` <span class="dw-old">· ${t('%@ days', it.age)}</span>` : '');
     ['develop', 'final', 'master'].forEach((d, i) => {
-      const on = t.deploy && ['develop', 'final', 'master'].indexOf(t.deploy) >= i;
+      const on = it.deploy && ['develop', 'final', 'master'].indexOf(it.deploy) >= i;
       const n = $('p' + i); n.className = on ? 'on' : ''; n.textContent = (on ? '✓ ' : '') + d;
     });
-    $('dAs').textContent = inf.as || t.desc || '—';
+    $('dAs').textContent = inf.as || it.desc || '—';
     $('dTo').textContent = inf.to || '—';
     $('dTo').parentElement.classList.toggle('no-to', !inf.to);
-    $('dTo').parentElement.querySelector('b').textContent = inf.to ? 'AS-IS' : '요약';
+    $('dTo').parentElement.querySelector('b').textContent = inf.to ? 'AS-IS' : t('Summary');
     $('dCmt').innerHTML = (inf.cmts || []).slice(-2).map(([w, d, m]) => `<div class="cmt"><div class="who">${w} · ${d}</div>${m}</div>`).join('')
-      || '<div class="dw-empty">댓글 없음</div>';
-    $('dAtt').innerHTML = Array.from({length: Math.max(1, inf.att || 0)}, (_, i) => `<div title="${(inf.attNames || [])[i] || ''}">${inf.att ? ((inf.attNames || [])[i] || '이미지 ' + (i + 1)).slice(0, 14) : '첨부 없음'}</div>`).join('');
-    $('dJira').href = t.url || (D.jira + t.key);
-    $('dChat').href = 'agentdm://open?key=' + encodeURIComponent(t.key) + '&title=' + encodeURIComponent(t.title || '') + '&url=' + encodeURIComponent(t.url || D.jira + t.key);
+      || '<div class="dw-empty">' + t('No comments') + '</div>';
+    $('dAtt').innerHTML = Array.from({length: Math.max(1, inf.att || 0)}, (_, i) => `<div title="${(inf.attNames || [])[i] || ''}">${inf.att ? ((inf.attNames || [])[i] || t('Image %@', i + 1)).slice(0, 14) : t('No attachments')}</div>`).join('');
+    $('dJira').href = it.url || (D.jira + it.key);
+    $('dChat').href = 'agentdm://open?key=' + encodeURIComponent(it.key) + '&title=' + encodeURIComponent(it.title || '') + '&url=' + encodeURIComponent(it.url || D.jira + it.key);
     el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); document.body.classList.add('dopen');
-    D.onOpen && D.onOpen(t);
+    D.onOpen && D.onOpen(it);
   };
   D.close = function () {
     if (!D.current) return;

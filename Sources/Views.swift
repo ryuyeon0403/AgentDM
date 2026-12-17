@@ -86,7 +86,7 @@ enum AppFont {
 /// 화면 모드(시스템/라이트/다크) — UserDefaults "appearanceMode". 앱 전체(NSApp.appearance)에 건다.
 enum AppearanceMode: String, CaseIterable {
   case system, light, dark
-  var label: String { self == .system ? "시스템" : self == .light ? "라이트" : "다크" }
+  var label: String { self == .system ? L("System") : self == .light ? L("Light") : L("Dark") }
   static var current: AppearanceMode { AppearanceMode(rawValue: UserDefaults.standard.string(forKey: "appearanceMode") ?? "") ?? .system }
   static func apply(_ m: AppearanceMode = current) {
     NSApp.appearance = m == .system ? nil : NSAppearance(named: m == .light ? .aqua : .darkAqua)
@@ -135,18 +135,19 @@ enum SidePal {
 // ── 시간 표시 ──
 enum When {
   static let cal = Calendar.current
-  static func fmt(_ f: String) -> DateFormatter { let d = DateFormatter(); d.locale = Locale(identifier: "ko_KR"); d.dateFormat = f; return d }
-  static let hm = fmt("a h:mm"), md = fmt("M/d"), full = fmt("yyyy년 M월 d일 EEEE")
+  /// 로캘을 따르는 서식: 오전/오후 · 12/24시간 · 월일 순서는 시스템 설정과 화면 언어대로.
+  static func fmt(_ template: String) -> DateFormatter { let d = DateFormatter(); d.locale = .current; d.setLocalizedDateFormatFromTemplate(template); return d }
+  static let hm = fmt("jmm"), md = fmt("Md"), full = fmt("yMMMMdEEEE")
   /// 목록: 오늘이면 시각, 어제, 그 전은 날짜.
   static func short(_ d: Date) -> String {
     if d == .distantPast { return "" }
     if cal.isDateInToday(d) { return hm.string(from: d) }
-    if cal.isDateInYesterday(d) { return "어제" }
+    if cal.isDateInYesterday(d) { return L("Yesterday") }
     return md.string(from: d)
   }
   static func day(_ d: Date) -> String {
-    if cal.isDateInToday(d) { return "오늘" }
-    if cal.isDateInYesterday(d) { return "어제" }
+    if cal.isDateInToday(d) { return L("Today") }
+    if cal.isDateInYesterday(d) { return L("Yesterday") }
     return full.string(from: d)
   }
 }
@@ -231,7 +232,7 @@ struct RootView: View {
                   onDrag: { dx in liveSidebar = sidebarStart + dx },
                   onEnd: { if liveSidebar != nil { store.sidebarWidth = sidebarW(geo.size.width) }; liveSidebar = nil },
                   onDouble: { store.sidebarWidth = SplitLayout.sidebarDefault },
-                  tip: "드래그해 목록 폭 조절 · 더블클릭하면 기본 폭")
+                  tip: L("Drag to resize the sidebar · Double-click to reset"))
       Group {
         if store.multiColumn && !store.columns.isEmpty {
           ColumnsView(store: store)
@@ -240,8 +241,8 @@ struct RootView: View {
         } else {
           VStack(spacing: 10) {
             BotAvatar(size: 72)
-            Text("아직 대화가 없어요").font(.system(size: 15, weight: .semibold)).foregroundStyle(Pal.text)
-            Text("새 JIRA 일감이 배정되면 여기에 티켓별 대화가 생겨요.").font(.system(size: 12.5)).foregroundStyle(Pal.sub)
+            Text(L("No chats yet")).font(.system(size: 15, weight: .semibold)).foregroundStyle(Pal.text)
+            Text(L("Press ⌘N to start one. Jira issues assigned to you show up here as chats too.")).font(.system(size: 12.5)).foregroundStyle(Pal.sub)
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity).background(Pal.chatBg)
           .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -309,7 +310,7 @@ struct AppearanceMenu: View {
   @AppStorage("appearanceMode") private var mode = AppearanceMode.system.rawValue
   var body: some View {
     Menu {
-      Picker("화면 모드", selection: $mode) {
+      Picker(L("Appearance"), selection: $mode) {
         ForEach(AppearanceMode.allCases, id: \.rawValue) { m in Text(m.label).tag(m.rawValue) }
       }
       .pickerStyle(.inline)
@@ -319,7 +320,7 @@ struct AppearanceMenu: View {
     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
     .foregroundStyle(SidePal.text)
     .frame(width: 28, height: 26)
-    .help("화면 모드: 시스템 · 라이트 · 다크")
+    .help(L("Appearance: System · Light · Dark"))
     .onChange(of: mode) { _, v in AppearanceMode.apply(AppearanceMode(rawValue: v) ?? .system) }
   }
 }
@@ -340,20 +341,20 @@ struct Sidebar: View {
       // 신호등 버튼 자리
       Color.clear.frame(height: 30)
       HStack(spacing: 6) {
-        Text("채팅").font(AppFont.appTitle).foregroundStyle(SidePal.strong).lineLimit(1).fixedSize()
-        Spacer()
+        Text(L("Chats")).font(AppFont.appTitle).foregroundStyle(SidePal.strong).lineLimit(1).fixedSize()
+        Spacer(minLength: 0)
         NewChatButton(action: { NewChat.create(store: store) }, pick: { NewChat.create(store: store, engine: $0) })
         AppearanceMenu()
         HeaderIconButton(icon: store.multiColumn ? "rectangle.split.3x1.fill" : "rectangle.split.3x1",
-                         tip: store.multiColumn ? "한 채팅 보기로 (⌘\\)" : "여러 열 보기 (⌘\\) · 목록에서 ⌘클릭으로 열 추가") {
+                         tip: store.multiColumn ? L("Back to a single chat (⌘\\)") : L("Show chats side by side (⌘\\) · ⌘-click a chat to add a column")) {
           withAnimation(.easeOut(duration: 0.15)) { store.toggleMultiColumn() }
         }
-        HeaderIconButton(icon: "square.grid.2x2", tip: "Jira 대시보드 (⌘D)") { openDashboardAction?() }
+        HeaderIconButton(icon: "square.grid.2x2", tip: L("Jira Dashboard (⌘D)")) { openDashboardAction?() }
       }
       .padding(.leading, 16).padding(.trailing, 12).padding(.bottom, 10)
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Pal.faint)
-        TextField("검색", text: $store.query).textFieldStyle(.plain).font(.system(size: 13))
+        TextField(L("Search"), text: $store.query).textFieldStyle(.plain).font(.system(size: 13))
         if !store.query.isEmpty {
           Button { store.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Pal.faint) }.buttonStyle(.plain)
         }
@@ -397,7 +398,7 @@ struct Sidebar: View {
             Button { withAnimation(.easeOut(duration: 0.15)) { showArchived.toggle() } } label: {
               HStack(spacing: 6) {
                 Image(systemName: showArchived ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold))
-                Text("정리된 채팅 \(store.filteredArchived.count)").font(.system(size: 12, weight: .semibold))
+                Text(L("Archived \(store.filteredArchived.count)")).font(.system(size: 12, weight: .semibold))
                 Spacer()
               }
               .foregroundStyle(SidePal.text).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4).contentShape(Rectangle())
@@ -413,7 +414,7 @@ struct Sidebar: View {
             }
           }
           if store.filtered.isEmpty && !store.query.isEmpty {
-            Text("'\(store.query)' 결과 없음").font(.system(size: 12)).foregroundStyle(Pal.faint).padding(.top, 20)
+            Text(L("No results for “\(store.query)”")).font(.system(size: 12)).foregroundStyle(Pal.faint).padding(.top, 20)
           }
         }
         .padding(.horizontal, 8).padding(.bottom, 8)
@@ -450,7 +451,7 @@ struct TypingPenguin: View {
   var body: some View {
     // TimelineView+Canvas 대신 AppKit 뷰가 직접 그린다 — 매 프레임이 SwiftUI 그래프·대화 목록 레이아웃을 건드리지 않게.
     AnimCanvas(fps: ANIM_FPS, still: reduce || forceReduceMotion) { gc, size, t, still in Self.draw(gc, size, t: t, still: still) }
-    .accessibilityLabel("\(DISPLAY_NAME) 워커가 일하는 중")
+    .accessibilityLabel(L("\(DISPLAY_NAME)’s workers are busy"))
   }
 
   static func draw(_ gc0: Painter, _ size: CGSize, t: Double, still: Bool) {
@@ -537,7 +538,7 @@ struct WorkersCard: View {
                 Text(Self.elapsed(w.since)).font(.system(size: 11)).foregroundStyle(Pal.faint)
               }
             }
-            .help(w.source == "manual" ? "chat.sh workers set 으로 켠 표시" : "앱 워커")
+            .help(w.source == "manual" ? L("Set with chat.sh workers set") : L("App worker"))
           }
         }
         .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 6)
@@ -551,7 +552,7 @@ struct WorkersCard: View {
         VStack(alignment: .leading, spacing: 3) {
           HStack(spacing: 5) {
             if reduce || forceReduceMotion { Text("•••").font(.system(size: 11, weight: .bold)).foregroundStyle(Pal.sub) }
-            Text("워커 \(workers.count)명 작업 중").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Pal.text)
+            Text(L("\(workers.count) workers running")).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Pal.text)
           }
           if let l = latest {
             Text(l.title).font(.system(size: 11.5)).foregroundStyle(Pal.sub).lineLimit(1)
@@ -568,12 +569,12 @@ struct WorkersCard: View {
     .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
     .contentShape(Rectangle())
     .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { openState.toggle() } }
-    .help("워커별 작업 보기")
+    .help(L("See what each worker is doing"))
   }
 
   static func elapsed(_ d: Date) -> String {
     let m = Int(Date().timeIntervalSince(d) / 60)
-    return m < 1 ? "방금" : m < 60 ? "\(m)분째" : "\(m / 60)시간 \(m % 60)분째"
+    return m < 1 ? L("just now") : m < 60 ? L("\(m)m") : L("\(m / 60)h \(m % 60)m")
   }
 }
 
@@ -634,7 +635,7 @@ struct ChatRow: View {
         // 배포 배지는 늘 둘째 줄 — 15pt 키가 좁은 목록에서 잘리지 않게. 둘째 줄에 아무것도 없으면 줄 자체를 뺀다.
         if hasTitle || deploy != nil || group != nil || (working != nil && !archivedStyle) {
           HStack(spacing: 6) {
-            if let w = working, !archivedStyle { MiniSwim(status: w).help(w.text.isEmpty ? "작업 중…" : w.text) }
+            if let w = working, !archivedStyle { MiniSwim(status: w).help(w.text.isEmpty ? L("Working…") : w.text) }
             if let d = deploy { DeployBadge(stage: d) }
             if hasTitle {
               Text(subText)
@@ -653,7 +654,7 @@ struct ChatRow: View {
         Group {
           // 마우스를 올리면 시각 자리에 작은 버튼: 정리(✓) / 되돌리기(↩)
           if hover, let a = archivedStyle ? onRestore : onArchive {
-            RowButton(icon: archivedStyle ? "arrow.uturn.backward" : "checkmark", tip: archivedStyle ? "목록으로 되돌리기" : "채팅 정리 (목록에서 빼기)", action: a)
+            RowButton(icon: archivedStyle ? "arrow.uturn.backward" : "checkmark", tip: archivedStyle ? L("Move Back to Chats") : L("Archive chat"), action: a)
           } else {
             Text(When.short(t.lastTs)).font(.system(size: 11)).foregroundStyle(selected ? selSub : unreadCount > 0 ? SidePal.strong : SidePal.text).lineLimit(1)
           }
@@ -686,10 +687,10 @@ struct ChatRow: View {
     .onHover { hoverState = $0 }
     .onTapGesture(perform: action)
     .contextMenu {
-      if let o = onOpenBeside, !archivedStyle { Button("옆에 열기 (⌘클릭)", action: o); Divider() }
-      if archivedStyle, let r = onRestore { Button("목록으로 되돌리기", action: r) }
-      if !archivedStyle, let a = onArchive { Button("채팅 정리", action: a) }
-      if let d = onDelete { Divider(); Button("채팅 삭제", role: .destructive, action: d) }
+      if let o = onOpenBeside, !archivedStyle { Button(L("Open Beside (⌘-click)"), action: o); Divider() }
+      if archivedStyle, let r = onRestore { Button(L("Move Back to Chats"), action: r) }
+      if !archivedStyle, let a = onArchive { Button(L("Archive Chat"), action: a) }
+      if let d = onDelete { Divider(); Button(L("Delete Chat"), role: .destructive, action: d) }
     }
   }
 }
@@ -709,7 +710,7 @@ struct DeployBadge: View {
       .padding(.horizontal, 5).frame(height: 15)
       .background(Capsule().fill(color))
       .fixedSize()
-      .help(stage == "dev" ? "release/develop 까지 배포됨" : stage == "fin" ? "release/final 까지 배포됨" : "master 까지 배포됨")
+      .help(stage == "dev" ? L("Deployed to release/develop") : stage == "fin" ? L("Deployed to release/final") : L("Deployed to master"))
   }
 }
 
@@ -723,7 +724,7 @@ struct UnreadBadge: View {
       .frame(minWidth: 16, minHeight: 16, maxHeight: 16)
       .background(Capsule().fill(Pal.warning))
       .fixedSize()
-      .help("안 읽은 메시지 \(count > 9 ? "9개 넘음" : "\(count)개")")
+      .help(count > 9 ? L("More than 9 unread messages") : L("\(count) unread messages"))
   }
 }
 
@@ -747,7 +748,7 @@ struct GroupToggle: View {
       }
     }
     .buttonStyle(.plain).onHover { hover = $0 }
-    .help(g.expanded ? "하위 채팅 \(g.count)개 접기" : "하위 채팅 \(g.count)개 펼치기")
+    .help(g.expanded ? L("Hide \(g.count) nested chats") : L("Show \(g.count) nested chats"))
   }
 }
 
@@ -774,9 +775,9 @@ struct ArchiveToastView: View {
   var body: some View {
     HStack(spacing: 10) {
       Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.green.opacity(0.9))
-      Text("\(toast.key) 채팅을 정리했어요").font(.system(size: 12.5)).foregroundStyle(.white)
+      Text(L("\(toast.key) archived")).font(.system(size: 12.5)).foregroundStyle(.white)
       Button(action: undo) {
-        Text("되돌리기").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Color(red: 0x9C / 255.0, green: 0xC3 / 255.0, blue: 1))
+        Text(L("Restore")).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Color(red: 0x9C / 255.0, green: 0xC3 / 255.0, blue: 1))
       }
       .buttonStyle(.plain).keyboardShortcut("z", modifiers: .command)
     }
@@ -917,7 +918,7 @@ struct ChatView: View {
                         liveThreadWidth = nil
                       },
                       onDouble: { threadWidth = Double(ThreadSplitLayout.preferred); liveThreadWidth = nil },
-                      tip: "드래그해 스레드 폭 조절 · 더블클릭하면 기본 폭")
+                      tip: L("Drag to resize the thread · Double-click to reset"))
             .background { Rectangle().fill(ChatPal.divider).frame(width: 1) }
           ThreadPane(store: store, key: ticket.key, uid: th, close: { thread = nil }).frame(width: paneW).id(th)
         }
@@ -960,7 +961,7 @@ struct ChatView: View {
               VStack(spacing: 0) {
                 if all.count > shown.count {
                   Button { tail += CHAT_TAIL_LINES } label: {
-                    Label("이전 대화 더 보기 (\(all.count - shown.count))", systemImage: "arrow.up.circle").font(.system(size: 12))
+                    Label(L("Show earlier messages (\(all.count - shown.count))"), systemImage: "arrow.up.circle").font(.system(size: 12))
                   }
                   .buttonStyle(.link).padding(.vertical, 10)
                 }
@@ -1010,7 +1011,7 @@ struct ChatView: View {
         SelectionBar(count: picked.count, delete: { deleteMessages(Array(picked)) }, cancel: endSelecting)
           .background(Pal.chatBg)
       } else {
-        Composer(text: $text, placeholder: "메시지 보내기 #\(ticket.key)", pending: pending, send: send, addImages: addImages,
+        Composer(text: $text, placeholder: L("Message #\(ticket.key)"), pending: pending, send: send, addImages: addImages,
                  remove: { p in store.pending[ticket.key] = pending.filter { $0 != p } })
           .background(Pal.chatBg)
           .background(GeometryReader { g in Color.clear.onChange(of: g.size.height) { _, h in composerH = h } })
@@ -1031,11 +1032,11 @@ struct ChatView: View {
           Text(ticket.title).font(AppFont.subtitle).foregroundStyle(ChatPal.sub).lineLimit(1).truncationMode(.tail).padding(.leading, 12)
         }
         if SafeMode.on {
-          Text("안전 모드").font(AppFont.make(11, .bold)).foregroundStyle(.orange).lineLimit(1).fixedSize()
+          Text(L("Safe Mode")).font(AppFont.make(11, .bold)).foregroundStyle(.orange).lineLimit(1).fixedSize()
             .padding(.horizontal, 6).frame(height: 18)
             .overlay(Capsule().strokeBorder(Color.orange.opacity(0.6)))
             .padding(.leading, 10)
-            .help("화면이 멈춰 자동으로 다시 켜진 일이 잦아 잠시(30분) 반응·스레드 표시를 껐어요")
+            .help(L("The app froze and restarted several times, so reactions and threads are hidden for 30 minutes"))
         }
       }
       Spacer(minLength: 4)
@@ -1043,12 +1044,12 @@ struct ChatView: View {
       HeaderButton(icon: "link", label: "", disabled: ticket.url.isEmpty) {
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(ticket.url, forType: .string)
       }
-      .help("링크 복사")
+      .help(L("Copy link"))
       HeaderButton(icon: "arrow.up.right", label: "", disabled: URL(string: ticket.url) == nil || ticket.url.isEmpty) {
         if let u = URL(string: ticket.url) { NSWorkspace.shared.open(u) }
       }
-      .help("Jira 열기")
-      if let onClose { HeaderIconButton(icon: "xmark", tip: "열 닫기", action: onClose) }
+      .help(L("Open in Jira"))
+      if let onClose { HeaderIconButton(icon: "xmark", tip: L("Close column"), action: onClose) }
     }
     .padding(.leading, 20).padding(.trailing, column ? 8 : 14)
     .frame(height: 49)
@@ -1109,11 +1110,11 @@ struct SelectionBar: View {
     VStack(spacing: 0) {
       Rectangle().fill(ChatPal.divider).frame(height: 1)
       HStack(spacing: 10) {
-        Text("\(count)개 선택").font(AppFont.make(14, .bold)).foregroundStyle(ChatPal.name)
+        Text(L("\(count) selected")).font(AppFont.make(14, .bold)).foregroundStyle(ChatPal.name)
         Spacer(minLength: 8)
-        Button(role: .destructive, action: delete) { Text("삭제").foregroundStyle(count == 0 ? ChatPal.sub : Color.red) }
+        Button(role: .destructive, action: delete) { Text(L("Delete")).foregroundStyle(count == 0 ? ChatPal.sub : Color.red) }
           .controlSize(.large).disabled(count == 0)
-        Button("취소", action: cancel).controlSize(.large)
+        Button(L("Cancel"), action: cancel).controlSize(.large)
       }
       .padding(.horizontal, 20).frame(height: 56)
     }
@@ -1213,7 +1214,7 @@ struct MessageRow: View, Equatable {
   }
 
   var name: String { Self.name(msg.from) }
-  static func name(_ from: String) -> String { from == "owner" ? OWNER_NAME : from == "bot" ? DISPLAY_NAME : "알림" }
+  static func name(_ from: String) -> String { from == "owner" ? OWNER_NAME : from == "bot" ? DISPLAY_NAME : L("Notice") }
   /// 막대 쪽으로 마우스를 옮겨도 막대가 사라지지 않게 막대 hover 도 유지 조건에 넣는다.
   var showBar: Bool { onReact != nil && checked == nil && !SafeMode.on && (hover || barHover || picker || forceHoverMsg == msg.uid) }
 
@@ -1258,7 +1259,7 @@ struct MessageRow: View, Equatable {
         }
         // 엔진 실패(설치·로그인 문제): 설정 화면으로 가는 버튼.
         if msg.kind == "engine-setup" {
-          Button("설정 열기") { App.shared.showSetup(step: 1) }
+          Button(L("Open Settings")) { App.shared.showSetup(step: 1) }
             .controlSize(.small).padding(.top, 4)
         }
         // 첨부: 본문 아래 카드(이미지는 파일 머리로 크기를 미리 정한 Thumb, diff 는 폭을 넘겨받는다 — 재측정 없음).
@@ -1290,15 +1291,15 @@ struct MessageRow: View, Equatable {
       if checked != nil, let t = onToggle {
         Rectangle().fill(Color.clear).contentShape(Rectangle()).onTapGesture(perform: t)
           .accessibilityElement()
-          .accessibilityLabel("\(checked == true ? "선택 해제" : "선택"): \(firstLine(msg.text, max: 40))")
+          .accessibilityLabel("\(checked == true ? L("Deselect") : L("Select")): \(firstLine(msg.text, max: 40))")
           .accessibilityAddTraits(.isButton)
           .accessibilityAction(.default, t)
       }
     }
     .contextMenu {
       if checked == nil, let del = onDelete {
-        Button("메시지 삭제", role: .destructive, action: del)
-        if let sel = onSelectMode { Button("여러 개 선택", action: sel) }
+        Button(L("Delete Message"), role: .destructive, action: del)
+        if let sel = onSelectMode { Button(L("Select Messages"), action: sel) }
       }
     }
     // 동작 막대: 줄 오른쪽 위에 떠 있다(겹쳐 그려 줄 높이는 그대로).
@@ -1373,17 +1374,17 @@ struct MessageActionBar: View {
   var body: some View {
     HStack(spacing: 0) {
       ForEach(QUICK_REACTIONS, id: \.self) { e in
-        BarButton(tip: "\(e) 반응") { react(e) } label: { Text(e).font(.system(size: 15)) }
+        BarButton(tip: L("React with \(e)")) { react(e) } label: { Text(e).font(.system(size: 15)) }
       }
       Rectangle().fill(ChatPal.divider).frame(width: 1, height: 18).padding(.horizontal, 2)
-      BarButton(tip: "이모지 고르기") { picker.toggle() } label: {
+      BarButton(tip: L("Add reaction")) { picker.toggle() } label: {
         Image(systemName: "face.smiling").font(.system(size: 14, weight: .medium)).foregroundStyle(ChatPal.icon)
       }
       .popover(isPresented: $picker, arrowEdge: .bottom) {
         EmojiGrid { e in picker = false; react(e) }
       }
       if let thread {
-        BarButton(tip: "스레드에 답글") { thread() } label: {
+        BarButton(tip: L("Reply in thread")) { thread() } label: {
           Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 13, weight: .medium)).foregroundStyle(ChatPal.icon)
         }
       }
@@ -1442,7 +1443,7 @@ struct ReactionPill: View {
       .contentShape(Capsule())
     }
     .buttonStyle(.plain).onHover { hover = $0 }
-    .help(r.by.map { MessageRow.name($0) }.joined(separator: ", ") + (r.mine ? " · 누르면 반응 취소" : " · 누르면 나도 반응"))
+    .help(r.by.map { MessageRow.name($0) }.joined(separator: ", ") + (r.mine ? L(" · Click to remove your reaction") : L(" · Click to react too")))
   }
 }
 
@@ -1456,9 +1457,9 @@ struct RepliesLine: View {
     Button(action: action) {
       HStack(spacing: 6) {
         HStack(spacing: 3) { ForEach(who.prefix(3), id: \.self) { MsgAvatar(from: $0, size: 22) } }
-        Text("답글 \(replies.count)개").font(AppFont.make(13, .bold)).foregroundStyle(ChatPal.link)
+        Text(L("\(replies.count) replies")).font(AppFont.make(13, .bold)).foregroundStyle(ChatPal.link)
         if let l = replies.last {
-          Text(hover ? "스레드 보기" : "마지막 답글 \(When.short(l.ts))").font(AppFont.make(12)).foregroundStyle(ChatPal.sub)
+          Text(hover ? L("View thread") : L("Last reply \(When.short(l.ts))")).font(AppFont.make(12)).foregroundStyle(ChatPal.sub)
         }
         if hover { Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(ChatPal.sub) }
       }
@@ -1493,11 +1494,11 @@ struct ThreadPane: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
-        Text("스레드").font(AppFont.title).foregroundStyle(ChatPal.name)
-        Text("\(replyCount)개의 댓글").font(AppFont.make(12)).foregroundStyle(ChatPal.sub).fixedSize()
+        Text(L("Thread")).font(AppFont.title).foregroundStyle(ChatPal.name)
+        Text(L("\(replyCount) replies")).font(AppFont.make(12)).foregroundStyle(ChatPal.sub).fixedSize()
         Text("#\(key)").font(AppFont.subtitle).foregroundStyle(ChatPal.sub).lineLimit(1)
         Spacer(minLength: 4)
-        HeaderButton(icon: "xmark", label: "", action: close).help("스레드 닫기")
+        HeaderButton(icon: "xmark", label: "", action: close).help(L("Close thread"))
       }
       .padding(.leading, 20).padding(.trailing, 12)
       .frame(height: 49)
@@ -1512,7 +1513,7 @@ struct ThreadPane: View {
                            onReact: { e in store.toggleReaction(key, p.uid, e) },
                            onDelete: { store.requestDeleteMessages(key, uids: [p.uid]) { ok in if ok { close() } } })
                 HStack(spacing: 8) {
-                  Text(p.replies.isEmpty ? "아직 답글이 없어요" : "답글 \(p.replies.count)개").font(AppFont.make(13)).foregroundStyle(ChatPal.sub).fixedSize()
+                  Text(p.replies.isEmpty ? L("No replies yet") : L("\(p.replies.count) replies")).font(AppFont.make(13)).foregroundStyle(ChatPal.sub).fixedSize()
                   Rectangle().fill(ChatPal.divider).frame(height: 1)
                 }
                 .padding(.horizontal, 20).padding(.vertical, 8)
@@ -1533,11 +1534,11 @@ struct ThreadPane: View {
           }
         }
       } else {
-        Text("원문을 찾지 못했어요").font(AppFont.small).foregroundStyle(ChatPal.sub).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(L("Original message not found")).font(AppFont.small).foregroundStyle(ChatPal.sub).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if let p = parent {
         TypingIndicator(active: store.typingInThread(key, root: p.uid))
-        Composer(text: $text, placeholder: "답글…", pending: pending, send: send,
+        Composer(text: $text, placeholder: L("Reply…"), pending: pending, send: send,
                  addImages: addImages, remove: { p in pending.removeAll { $0 == p } })
       }
     }
@@ -1561,7 +1562,7 @@ struct ThreadPane: View {
     guard !t.isEmpty || !pending.isEmpty else { return }
     guard let p = parent else {
       // 원문을 못 찾으면 입력 내용을 복원하고 안내한다(조용히 사라지지 않게).
-      store.showNotice("원문을 찾지 못했어요 — 답글을 보내지 않았어요")
+      store.showNotice(L("Original message not found — your reply wasn’t sent"))
       return
     }
     let imgs = pending
@@ -1883,7 +1884,7 @@ struct SwimBand: View {
     .frame(height: height)
     .clipShape(RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Pal.line))
-    .accessibilityLabel("\(DISPLAY_NAME)이(가) 일하는 중")
+    .accessibilityLabel(L("\(DISPLAY_NAME) is working"))
   }
 
   static let flyPeriod = 7.0
@@ -1976,7 +1977,7 @@ struct DanceBand: View {
     .frame(height: height)
     .clipShape(RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Pal.line))
-    .accessibilityLabel("\(DISPLAY_NAME)이(가) 일하는 중")
+    .accessibilityLabel(L("\(DISPLAY_NAME) is working"))
   }
 
   static let beat = 0.5          // 120bpm
@@ -2068,7 +2069,7 @@ struct WorkBand: View {
     .frame(height: height)
     .clipShape(RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Pal.line))
-    .accessibilityLabel("\(DISPLAY_NAME)이(가) 일하는 중")
+    .accessibilityLabel(L("\(DISPLAY_NAME) is working"))
   }
 
   static func band(_ kind: String, _ gc: Painter, _ size: CGSize, t: Double, still: Bool) {
@@ -2107,10 +2108,10 @@ struct StreamingBubble: View {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
           Text(DISPLAY_NAME).font(AppFont.name).foregroundStyle(ChatPal.name)
-          Text("답 쓰는 중").font(AppFont.time).foregroundStyle(ChatPal.sub)
+          Text(L("Writing a reply")).font(AppFont.time).foregroundStyle(ChatPal.sub)
           Spacer()
           if let onStop {
-            Button(action: onStop) { Label("멈추기", systemImage: "stop.circle") }
+            Button(action: onStop) { Label(L("Stop"), systemImage: "stop.circle") }
               .buttonStyle(.borderless).font(.system(size: 11)).foregroundStyle(ChatPal.sub)
           }
         }
@@ -2133,7 +2134,7 @@ struct TypingIndicator: View {
         Image(nsImage: image).resizable().scaledToFit().frame(width: 16, height: 16)
           .accessibilityHidden(true)
       }
-      Text("\(DISPLAY_NAME)이(가) 입력 중...")
+      Text(L("\(DISPLAY_NAME) is typing…"))
         .font(AppFont.make(12)).foregroundStyle(ChatPal.sub).lineLimit(1)
       Spacer(minLength: 0)
     }
@@ -2153,10 +2154,10 @@ struct GuessView: View {
   @FocusState private var focused: Bool
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("뭘 그리고 있을까요?").font(.system(size: 12, weight: .semibold)).foregroundStyle(Pal.text)
+      Text(L("What am I drawing?")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Pal.text)
       HStack(spacing: 6) {
-        TextField("정답", text: $text).textFieldStyle(.roundedBorder).frame(width: 140).focused($focused).onSubmit(check)
-        Button("확인", action: check).keyboardShortcut(.defaultAction)
+        TextField(L("Your guess"), text: $text).textFieldStyle(.roundedBorder).frame(width: 140).focused($focused).onSubmit(check)
+        Button(L("Guess"), action: check).keyboardShortcut(.defaultAction)
       }
       if !result.isEmpty { Text(result).font(.system(size: 12)).foregroundStyle(Pal.sub) }
     }
@@ -2165,7 +2166,7 @@ struct GuessView: View {
   }
   func check() {
     let r = DrawPlayer.check(text)
-    result = r.ok ? "정답! 🎉 \(DrawPlayer.round?.answer ?? "")" : r.firstIdea ? "그건 처음 생각이었어요… 지금은 다른 거!" : "땡! 다시 맞춰 보세요"
+    result = r.ok ? L("You got it! 🎉 \(DrawPlayer.round?.answer ?? "")") : r.firstIdea ? L("That was my first idea… it’s something else now!") : L("Nope! Try again")
     if !r.ok { text = "" }
   }
 }
@@ -2252,7 +2253,7 @@ final class ComposerHandle {
 struct Composer: View {
   @Binding var text: String
   /// 빈 입력창 안내(예: "메시지 보내기 #ABC-423").
-  var placeholder = "메시지를 입력하세요."
+  var placeholder = L("Write a message")
   let pending: [String]
   let send: () -> Void
   let addImages: ([ImageSource]) -> Void
@@ -2289,7 +2290,7 @@ struct Composer: View {
                 Button { remove(path) } label: {
                   Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white, .black.opacity(0.6))
                 }
-                .buttonStyle(.plain).padding(3).help("빼기")
+                .buttonStyle(.plain).padding(3).help(L("Remove"))
               }
             }
           }
@@ -2308,10 +2309,10 @@ struct Composer: View {
       .padding(.leading, 7).padding(.trailing, 12).padding(.vertical, 10)   // 입력칸 안쪽 5 + 7 = 12
       // 아래 도구줄: + · Aa · 이모지 · @ … 오른쪽 보내기.
       HStack(spacing: 2) {
-        ComposerTool(icon: "plus", tip: "이미지 첨부") { pickImages() }
-        ComposerTool(icon: "", text: "Aa", tip: showFormat ? "서식 막대 숨기기" : "서식 막대 보이기", on: showFormat) { showFormat.toggle() }
-        ComposerTool(icon: "face.smiling", tip: "이모지") { handle.emoji() }
-        ComposerTool(icon: "at", tip: "멘션(@)") { handle.insert("@") }
+        ComposerTool(icon: "plus", tip: L("Attach images")) { pickImages() }
+        ComposerTool(icon: "", text: "Aa", tip: showFormat ? L("Hide formatting") : L("Show formatting"), on: showFormat) { showFormat.toggle() }
+        ComposerTool(icon: "face.smiling", tip: L("Emoji")) { handle.emoji() }
+        ComposerTool(icon: "at", tip: L("Mention (@)")) { handle.insert("@") }
         Spacer(minLength: 4)
         Button(action: send) {
           Image(systemName: "paperplane.fill").font(.system(size: 13, weight: .semibold))
@@ -2320,7 +2321,7 @@ struct Composer: View {
             .background(RoundedRectangle(cornerRadius: 4).fill(canSend ? ChatPal.send : ChatPal.sendOff))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).disabled(!canSend).help("보내기 (Enter) · 줄바꿈 Shift+Enter")
+        .buttonStyle(.plain).disabled(!canSend).help(L("Send (Enter) · New line Shift+Enter"))
         .padding(.leading, 4)
       }
       .padding(.horizontal, 6)
@@ -2333,15 +2334,15 @@ struct Composer: View {
 
   @ViewBuilder func formatButtons(full: Bool) -> some View {
     HStack(spacing: 2) {
-      ComposerTool(icon: "bold", tip: "굵게 (**글자**)") { handle.wrap("**", "**") }
-      ComposerTool(icon: "italic", tip: "기울임 (_글자_)") { handle.wrap("_", "_") }
-      if full { ComposerTool(icon: "strikethrough", tip: "취소선 (~~글자~~)") { handle.wrap("~~", "~~") } }
-      ComposerTool(icon: "chevron.left.forwardslash.chevron.right", tip: "코드 (`글자`)") { handle.wrap("`", "`") }
+      ComposerTool(icon: "bold", tip: L("Bold (**text**)")) { handle.wrap("**", "**") }
+      ComposerTool(icon: "italic", tip: L("Italic (_text_)")) { handle.wrap("_", "_") }
+      if full { ComposerTool(icon: "strikethrough", tip: L("Strikethrough (~~text~~)")) { handle.wrap("~~", "~~") } }
+      ComposerTool(icon: "chevron.left.forwardslash.chevron.right", tip: L("Code (`text`)")) { handle.wrap("`", "`") }
       if full {
-        ComposerTool(icon: "link", tip: "링크 ([글자](주소))") { handle.wrap("[", "]()") }
-        ComposerTool(icon: "list.bullet", tip: "글머리 목록") { handle.linePrefix("- ") }
-        ComposerTool(icon: "list.number", tip: "번호 목록") { handle.linePrefix("1. ") }
-        ComposerTool(icon: "text.quote", tip: "인용") { handle.linePrefix("> ") }
+        ComposerTool(icon: "link", tip: L("Link ([text](url))")) { handle.wrap("[", "]()") }
+        ComposerTool(icon: "list.bullet", tip: L("Bulleted list")) { handle.linePrefix("- ") }
+        ComposerTool(icon: "list.number", tip: L("Numbered list")) { handle.linePrefix("1. ") }
+        ComposerTool(icon: "text.quote", tip: L("Quote")) { handle.linePrefix("> ") }
       }
     }
     .fixedSize()
@@ -2425,13 +2426,13 @@ struct Thumb: View {
         .overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Pal.line))
         .contentShape(Rectangle())
         .onTapGesture { ImagePreviewState.shared.open(path) }
-        .help("크게 보기 — \((path as NSString).lastPathComponent)")
+        .help(L("View larger — \((path as NSString).lastPathComponent)"))
         .contextMenu {
-          Button("이미지 복사") { Self.copyImage(path) }
-          Button("파일로 저장…") { Self.saveAs(path) }
+          Button(L("Copy Image")) { Self.copyImage(path) }
+          Button(L("Save As…")) { Self.saveAs(path) }
           Divider()
-          Button("크게 보기") { ImagePreviewState.shared.open(path) }
-          Button("Finder 에서 보기") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+          Button(L("View Larger")) { ImagePreviewState.shared.open(path) }
+          Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
         }
     } else {
       Label((path as NSString).lastPathComponent, systemImage: "photo")
@@ -2491,14 +2492,14 @@ struct ImageLightbox: View {
             Text((path as NSString).lastPathComponent).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 8)
             Button(action: close) { Image(systemName: "xmark").frame(width: 24, height: 24) }
-              .buttonStyle(.plain).help("닫기 (Esc)").accessibilityLabel("이미지 닫기")
+              .buttonStyle(.plain).help(L("Close (Esc)")).accessibilityLabel(L("Close image"))
           }
           .font(AppFont.make(13)).foregroundStyle(.white)
           Group {
             if let image {
               Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
             } else if loaded {
-              Label("이미지를 열 수 없어요. 파일이 없거나 지원하지 않는 형식이에요.", systemImage: "exclamationmark.triangle")
+              Label(L("This image can’t be opened. The file is missing or the format isn’t supported."), systemImage: "exclamationmark.triangle")
                 .font(AppFont.make(13)).foregroundStyle(.white).padding(20)
             } else { ProgressView().controlSize(.small) }
           }
@@ -2885,17 +2886,17 @@ struct ChatEngineMenu: View {
       ForEach(EngineKind.allCases) { k in
         let ok = engines.isAvailable(k)
         Button { ChatRunner.setEngine(key, k); kind = k } label: {
-          Text("\(k == kind ? "✓ " : "")\(k.label)\(ok ? "" : " — 연결 안 됨")")
+          Text("\(k == kind ? "✓ " : "")\(k.label)\(ok ? "" : L(" — not connected"))")
         }
         .disabled(!ok || k == kind)
       }
     } label: {
-      Text(kind.label + (engines.isAvailable(kind) ? "" : " · 연결 안 됨"))
+      Text(kind.label + (engines.isAvailable(kind) ? "" : L(" · not connected")))
         .font(.system(size: 12, weight: .medium))
     }
     .menuStyle(.borderlessButton).fixedSize()
     .foregroundStyle(ChatPal.sub)
-    .help("이 채팅이 쓰는 엔진 · 눌러서 바꾸기")
+    .help(L("This chat’s engine · Click to change"))
     .onAppear { kind = ChatRunner.engineKind(key) }
     .onChange(of: key) { _, k in kind = ChatRunner.engineKind(k) }
     .onChange(of: engines.checked) { _, _ in kind = ChatRunner.engineKind(key) }

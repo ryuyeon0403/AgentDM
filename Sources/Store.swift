@@ -78,9 +78,9 @@ struct DiffPayload: Equatable {
 
 /// 목록 미리보기·알림 본문: 글 → 이미지 → 코드 변경 순.
 func preview(_ m: Msg) -> String {
-  if !m.text.isEmpty { return m.diff.map { "\(m.text) · 코드 변경 \($0.fileCount)개 파일" } ?? m.text }
-  if let d = m.diff { return "🧩 코드 변경 \(d.fileCount)개 파일" }
-  if !m.images.isEmpty { return "🖼 이미지 \(m.images.count)장" }
+  if !m.text.isEmpty { return m.diff.map { L("\(m.text) · \($0.fileCount) files changed") } ?? m.text }
+  if let d = m.diff { return L("🧩 \(d.fileCount) files changed") }
+  if !m.images.isEmpty { return L("🖼 \(m.images.count) images") }
   return ""
 }
 
@@ -166,7 +166,7 @@ enum Chats {
   static func archive(_ key: String, reason: String = "") -> Bool {
     guard validKey(key), exists(jsonl(key)) else { return false }
     let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-    append(key, from: "system", text: "정리됨: \(why.isEmpty ? "목록에서 정리" : why)", kind: "archive")
+    append(key, from: "system", text: L("Archived: \(why.isEmpty ? L("removed from the list") : why)"), kind: "archive")
     if let st = readStatus(key), st.working { writeStatus(key, working: false) }
     moveFiles(key, from: CHATS_DIR, to: archiveDir)
     return true
@@ -370,17 +370,17 @@ enum Chats {
   /// 그 사이 다른 쪽이 덧붙였으면(잠금을 안 쓰는 예전 앱 등) 크기·시각이 달라진 것을 보고 처음부터 다시 한다.
   /// id 없는 예전 줄("L<줄 번호>")은 줄 번호가 밀리므로 지운 줄 뒤에 있으면 "id":"L<옛 번호>" 를 박아 반응·스레드 연결을 지킨다.
   static func deleteMessages(_ key: String, uids: [String]) throws -> MsgDeleteResult {
-    guard validKey(key) else { throw MsgDeleteError(msg: "KEY 가 올바르지 않아요: \(key)") }
+    guard validKey(key) else { throw MsgDeleteError(msg: L("Invalid KEY: \(key)")) }
     let path = jsonl(key)
     guard exists(path) else {
-      throw MsgDeleteError(msg: isArchived(key) ? "정리된 채팅이에요 — 먼저 chat.sh unarchive \(key)" : "그런 채팅이 없어요: \(key)")
+      throw MsgDeleteError(msg: isArchived(key) ? L("This chat is archived — run chat.sh unarchive \(key) first") : L("No such chat: \(key)"))
     }
     let fm = FileManager.default
     return try withWriteLock {
       for attempt in 1...5 {
         let before = try? fm.attributesOfItem(atPath: path)
         guard let data = fm.contents(atPath: path), let text = String(data: data, encoding: .utf8) else {
-          throw MsgDeleteError(msg: "대화 파일을 읽지 못했어요: \(path)")
+          throw MsgDeleteError(msg: L("Couldn’t read the chat file: \(path)"))
         }
         // read() 와 같은 줄 나누기(같은 줄 번호 → 같은 "L<i>").
         let lines = text.split(separator: "\n").map(String.init)
@@ -396,7 +396,7 @@ enum Chats {
         }
         let existing = Set(uidAt.values)
         let chosen = Set(uids).intersection(existing)
-        guard !chosen.isEmpty else { throw MsgDeleteError(msg: "그런 메시지가 없어요: \(key) \(uids.joined(separator: " "))") }
+        guard !chosen.isEmpty else { throw MsgDeleteError(msg: L("No such message: \(key) \(uids.joined(separator: " "))")) }
         // 답글(답글의 답글까지) 모으기.
         var gone = chosen
         var grew = true
@@ -424,7 +424,7 @@ enum Chats {
         let tmp = "\(CHATS_DIR)/.\(key).jsonl.tmp-\(getpid())"
         let out = kept.isEmpty ? "" : kept.joined(separator: "\n") + "\n"
         guard fm.createFile(atPath: tmp, contents: out.data(using: .utf8), attributes: [.posixPermissions: 0o644]) else {
-          throw MsgDeleteError(msg: "임시 파일을 쓰지 못했어요: \(tmp)")
+          throw MsgDeleteError(msg: L("Couldn’t write a temporary file: \(tmp)"))
         }
         // 하네스: 읽은 뒤 잠깐 멈춰 그 사이 덧붙이기를 흉내 낼 수 있게(AGENTDM_MSGDEL_DELAY=<초>).
         if ProcessInfo.processInfo.environment["AGENTDM_STRESS"] == "1",
@@ -437,26 +437,26 @@ enum Chats {
           && (after?[.modificationDate] as? Date) == (before?[.modificationDate] as? Date)
         guard same else {
           try? fm.removeItem(atPath: tmp)
-          log("msgdel key=\(key) 읽는 사이 파일이 바뀌어 다시 읽음 attempt=\(attempt)")
+          log("msgdel key=\(key) file changed while reading, retrying attempt=\(attempt)")
           continue
         }
         // 휴지통에 먼저 남긴다(실패하면 지우지 않는다).
         try? fm.createDirectory(atPath: trashDir, withIntermediateDirectories: true)
         let fd = open(messageTrashPath(key), O_WRONLY | O_APPEND | O_CREAT, 0o644)
-        guard fd >= 0 else { try? fm.removeItem(atPath: tmp); throw MsgDeleteError(msg: "휴지통 파일을 열지 못했어요") }
+        guard fd >= 0 else { try? fm.removeItem(atPath: tmp); throw MsgDeleteError(msg: L("Couldn’t open the trash file")) }
         let td = Data((trashed.joined(separator: "\n") + "\n").utf8)
         let wrote = td.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
         fsync(fd); close(fd)
-        guard wrote == td.count else { try? fm.removeItem(atPath: tmp); throw MsgDeleteError(msg: "휴지통에 쓰지 못했어요") }
+        guard wrote == td.count else { try? fm.removeItem(atPath: tmp); throw MsgDeleteError(msg: L("Couldn’t write to the trash")) }
         guard Darwin.rename(tmp, path) == 0 else {
           try? fm.removeItem(atPath: tmp)
-          throw MsgDeleteError(msg: "대화 파일을 바꾸지 못했어요(errno \(errno))")
+          throw MsgDeleteError(msg: L("Couldn’t replace the chat file (errno \(errno))"))
         }
         let ordered = uidAt.keys.sorted().compactMap { uidAt[$0] }.filter { gone.contains($0) }
         log("msgdel key=\(key) chosen=\(chosen.sorted()) removed=\(ordered) reactions=\(reactionLines) lines=\(removeIdx.count) kept=\(kept.count) attempt=\(attempt)")
         return MsgDeleteResult(uids: ordered, replies: gone.count - chosen.count, reactionLines: reactionLines)
       }
-      throw MsgDeleteError(msg: "대화가 계속 바뀌어 삭제하지 못했어요. 잠시 뒤 다시 해 주세요")
+      throw MsgDeleteError(msg: L("The chat keeps changing, so nothing was deleted. Try again in a moment."))
     }
   }
 
@@ -523,7 +523,7 @@ enum Chats {
       }
       // 고아 답글: thread 유지 + 원문 표시용 접두어(본문에서 스레드가 사라진 것처럼 보이지 않게).
       var orphan = m
-      orphan.text = "[원문을 찾지 못한 답글] " + orphan.text
+      orphan.text = L("[Reply to a missing message] ") + orphan.text
       at[orphan.uid] = timeline.count
       timeline.append(orphan)
     }
@@ -565,7 +565,7 @@ enum Chats {
   /// (알림 문구가 제목이 되던 문제). parent: nil 이면 그대로.
   @discardableResult
   static func create(_ key: String, title: String, summary: String = "", url: String = "", parent: String? = nil,
-                     headline: String = "새 JIRA 일감") -> Bool {
+                     headline: String = L("New Jira issue")) -> Bool {
     unarchiveIfNeeded(key)
     let fresh = !exists(jsonl(key))
     var m = meta(key)
@@ -582,10 +582,10 @@ enum Chats {
   /// 채팅 KEY 바꾸기(빈 CHAT-… 채팅을 Jira 번호로 이어 가기 등). 실패하면 이유를 돌려준다.
   /// 순서가 중요하다: 새 meta(renamedFrom) → jsonl 이동 — 앱이 목록에서 새 KEY 를 볼 때 이미 renamedFrom 이 있어 선택이 따라간다.
   static func rename(_ old: String, to new: String, title: String = "", url: String = "") -> String? {
-    guard validKey(old), validKey(new), old != new else { return "KEY 가 올바르지 않아요" }
-    guard exists(jsonl(old)) else { return isArchived(old) ? "정리된 채팅이에요 — 먼저 chat.sh unarchive \(old)" : "그런 채팅이 없어요: \(old)" }
+    guard validKey(old), validKey(new), old != new else { return L("Invalid KEY") }
+    guard exists(jsonl(old)) else { return isArchived(old) ? L("This chat is archived — run chat.sh unarchive \(old) first") : L("No such chat: \(old)") }
     guard !exists(jsonl(new)), !exists(metaPath(new)), !isArchived(new), !exists(statusPath(new)), !exists(attachDir(new)) else {
-      return "이미 있는 채팅이에요(덮어쓰지 않아요): \(new)"
+      return L("That chat already exists (not overwriting it): \(new)")
     }
     let fm = FileManager.default
     // 1) meta
@@ -596,17 +596,17 @@ enum Chats {
     if !title.isEmpty { o["title"] = title }
     if !url.isEmpty { o["url"] = url }
     guard let md = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .withoutEscapingSlashes]),
-          fm.createFile(atPath: metaPath(new), contents: md) else { return "meta 를 쓰지 못했어요" }
+          fm.createFile(atPath: metaPath(new), contents: md) else { return L("Couldn’t write the chat’s metadata") }
     // 2) 첨부 폴더(메시지에 절대 경로로 적혀 있어 jsonl 안의 경로도 고친다)
     let oldDir = attachDir(old), newDir = attachDir(new)
     if exists(oldDir) {
-      do { try fm.moveItem(atPath: oldDir, toPath: newDir) } catch { try? fm.removeItem(atPath: metaPath(new)); return "첨부 폴더를 옮기지 못했어요: \(error)" }
+      do { try fm.moveItem(atPath: oldDir, toPath: newDir) } catch { try? fm.removeItem(atPath: metaPath(new)); return L("Couldn’t move the attachments folder: \(error.localizedDescription)") }
     }
     // 3) 대화 기록
     do { try fm.moveItem(atPath: jsonl(old), toPath: jsonl(new)) } catch {
       if exists(newDir) { try? fm.moveItem(atPath: newDir, toPath: oldDir) }
       try? fm.removeItem(atPath: metaPath(new))
-      return "대화 기록을 옮기지 못했어요: \(error)"
+      return L("Couldn’t move the chat history: \(error.localizedDescription)")
     }
     if exists(newDir), let text = try? String(contentsOfFile: jsonl(new), encoding: .utf8) {
       let esc = { (s: String) in s.replacingOccurrences(of: "/", with: "\\/") }
@@ -629,7 +629,7 @@ enum Chats {
         }
       }
     }
-    append(new, from: "system", text: "채팅 이름을 \(old) → \(new) 로 바꿨어요.")
+    append(new, from: "system", text: L("Renamed this chat from \(old) to \(new)."))
     return nil
   }
 
@@ -720,7 +720,7 @@ func ownerSays(_ k: String, _ text: String, images: [String] = [], thread: (id: 
   let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
   guard !t.isEmpty || !images.isEmpty, validKey(key) else { return }
   // 보낸 직후부터 봇이 읽는 중으로 표시(봇이 post 하면 idle).
-  Chats.writeStatus(key, working: true, text: "읽는 중…", thread: thread?.id ?? "")
+  Chats.writeStatus(key, working: true, text: L("Reading…"), thread: thread?.id ?? "")
   if let o = ownerSaysOverride { o(key, t, images); return }
   NewChat.retitleIfNeeded(key, firstMessage: t)   // '새 채팅'의 첫 메시지면 제목을 첫 줄로
   Chats.append(key, from: "owner", text: t, images: images, thread: thread?.id)
@@ -728,16 +728,16 @@ func ownerSays(_ k: String, _ text: String, images: [String] = [], thread: (id: 
   if let th = thread {
     let orig = th.text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
     let short = orig.count > 80 ? String(orig.prefix(80)) + "…" : orig
-    body = "[스레드 답글] 원문: \(short)\n\n" + body
+    body = L("[Thread reply] Original message: \(short)\n\n") + body
   }
   ChatRunner.shared.send(key, text: body, images: images, thread: thread?.id)
 }
 
 /// 새 일감: 봇에게 설명을 부탁한다.
 func askBotToExplain(_ key: String) {
-  Chats.append(key, from: "system", text: "\(DISPLAY_NAME)에게 이 일감 설명을 부탁했어요.", kind: "request")
+  Chats.append(key, from: "system", text: L("Asked \(DISPLAY_NAME) to explain this issue."), kind: "request")
   let site = Config.shared.jira.site
-  let text = "새 Jira 일감 \(key) 가 배정됐어요\(site.isEmpty ? "" : " (사이트: \(site))"). Atlassian 도구로 본문·댓글·첨부를 읽고 무엇을·왜 하는 일인지, 범위와 확인할 점을 설명해줘. Atlassian 도구가 연결되어 있지 않으면 그렇다고 알려줘."
+  let text = L("Jira issue \(site.isEmpty ? key : "\(key) (\(site))") was just assigned to me. Read its description, comments and attachments with the Atlassian tools, then explain what needs doing and why, the scope, and anything to double-check. If the Atlassian tools aren’t connected, just tell me so.")
   ChatRunner.shared.send(key, text: text, images: [], thread: nil)
 }
 
@@ -1180,7 +1180,7 @@ final class Store: ObservableObject {
   }
 
   /// 채팅 정리: 확인 없이 바로 보관하고 되돌리기 토스트를 띄운다. 열려 있던 채팅이면 다음 채팅으로.
-  func archive(_ key: String, reason: String = "목록에서 정리") {
+  func archive(_ key: String, reason: String = L("removed from the list")) {
     let q = query.trimmingCharacters(in: .whitespaces)
     let list = q.isEmpty ? rows.map(\.ticket) : (filtered.isEmpty ? tickets : filtered)
     let i = list.firstIndex { $0.key == key }
@@ -1200,11 +1200,11 @@ final class Store: ObservableObject {
   func requestDelete(_ key: String) {
     guard Chats.hasOwnerMessages(key) else { delete(key); return }
     let a = NSAlert()
-    a.messageText = "이 채팅을 삭제할까요?"
-    a.informativeText = "\(key) 대화를 휴지통으로 옮겨요 (chats/trash)."
+    a.messageText = L("Delete this chat?")
+    a.informativeText = L("\(key) will be moved to the trash (chats/trash).")
     a.alertStyle = .warning
-    let del = a.addButton(withTitle: "삭제"); del.hasDestructiveAction = true
-    a.addButton(withTitle: "취소")
+    let del = a.addButton(withTitle: L("Delete")); del.hasDestructiveAction = true
+    a.addButton(withTitle: L("Cancel"))
     let done = { [weak self] (r: NSApplication.ModalResponse) in if r == .alertFirstButtonReturn { self?.delete(key) } }
     if let w = App.shared.window, w.isVisible { a.beginSheetModal(for: w, completionHandler: done) } else { done(a.runModal()) }
   }
@@ -1217,14 +1217,14 @@ final class Store: ObservableObject {
     var replies = 0
     for m in messagesFor(key) where chosen.contains(m.uid) { replies += m.replies.filter { !chosen.contains($0.uid) }.count }
     guard let w = App.shared.window, w.isVisible, w.attachedSheet == nil else {
-      log("msgdel 확인 못 띄움(창 없음·시트 있음) key=\(key)"); done?(false); return
+      log("msgdel confirm not shown (no window or sheet already open) key=\(key)"); done?(false); return
     }
     let a = NSAlert()
-    a.messageText = "메시지 \(chosen.count)개를 삭제할까요?"
-    a.informativeText = (replies > 0 ? "스레드 답글 \(replies)개도 함께 삭제돼요.\n" : "") + "휴지통(chats/trash)에 보관돼요."
+    a.messageText = L("Delete \(chosen.count) messages?")
+    a.informativeText = (replies > 0 ? L("This also deletes \(replies) thread replies.\n") : "") + L("Deleted messages are kept in the trash (chats/trash).")
     a.alertStyle = .warning
-    let del = a.addButton(withTitle: "삭제"); del.hasDestructiveAction = true
-    a.addButton(withTitle: "취소")
+    let del = a.addButton(withTitle: L("Delete")); del.hasDestructiveAction = true
+    a.addButton(withTitle: L("Cancel"))
     a.beginSheetModal(for: w) { [weak self] r in
       guard r == .alertFirstButtonReturn, let self else { done?(false); return }
       self.deleteMessages(key, uids: Array(chosen), done: done)
@@ -1241,8 +1241,8 @@ final class Store: ObservableObject {
         case .success: done?(true)
         case .failure(let e):
           let msg = (e as? Chats.MsgDeleteError)?.msg ?? "\(e)"
-          log("msgdel 실패 key=\(key): \(msg)")
-          self.showNotice("삭제하지 못했어요: \(msg)")
+          log("msgdel failed key=\(key): \(msg)")
+          self.showNotice(L("Couldn’t delete: \(msg)"))
           done?(false)
         }
         self.reload()

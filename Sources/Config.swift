@@ -27,7 +27,7 @@ struct AppConfig: Codable, Equatable {
   /// 봇 이름(화면·알림).
   var botName = "Bot"
   /// 봇이 나를 부르는 호칭.
-  var ownerName = "나"
+  var ownerName = Soul.defaultOwner
   /// 첫 실행 마법사를 끝냈는지.
   var setupDone = false
 
@@ -166,18 +166,7 @@ enum BotHome {
   static var avatarPath: String { BOT_HOME + "/avatar.png" }
   static var binDir: String { BOT_HOME + "/bin" }
 
-  static let memoryTemplate = """
-  # MEMORY
-
-  봇이 오래 기억할 것을 적는 곳입니다. 봇이 스스로 고쳐 씁니다.
-  (Things the bot should remember across chats. The bot edits this file itself.)
-
-  ## 사용자에 대해
-
-  ## 진행 중인 일
-
-  ## 배운 것
-  """
+  static var memoryTemplate: String { TextResource.text("memory-template", "md") }
 
   /// 폴더·빈 템플릿을 만든다(이미 있으면 두고). 봇 도구(bin/chat.sh)는 늘 다시 쓴다(앱 위치가 바뀌어도 맞게).
   static func ensure() {
@@ -194,10 +183,8 @@ enum BotHome {
     let q = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
     let script = """
     #!/bin/zsh
-    # \(APP_NAME) 채팅 도구 — 앱이 시작할 때마다 다시 만든다(고쳐도 덮어쓴다).
-    #   chat.sh post <KEY> "<text>" [--image <path>]... [--thread <id>]   채팅에 글 올리기
-    #   chat.sh status <KEY> working "<지금 하는 일>" | idle               진행 표시
-    #   chat.sh help                                                      전체 사용법
+    # \(APP_NAME) chat tool — regenerated every time the app starts, so edits here are lost.
+    # Run `chat.sh help` for the full usage.
     export AGENTDM_HOME=\(q(DATA_DIR))
     exec \(q(exe)) --cli "$@"
 

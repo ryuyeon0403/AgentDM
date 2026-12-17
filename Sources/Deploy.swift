@@ -23,7 +23,7 @@ enum Deploy {
 
   // ── git (타임아웃 있음, 출력은 먼저 다 읽어 파이프가 막히지 않게) ──
   static func run(_ repo: String, _ args: [String], timeout: TimeInterval = 30) -> (Int32, String) {
-    precondition(!Thread.isMainThread, "Deploy git 은 메인 스레드에서 부르면 안 된다")
+    precondition(!Thread.isMainThread, "Deploy git must not run on the main thread")
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
     p.arguments = ["-C", repo] + args

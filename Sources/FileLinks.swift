@@ -54,7 +54,7 @@ enum FileLinks {
   }
 
   static func open(_ path: String) {
-    guard FileManager.default.fileExists(atPath: path) else { App.shared.store.showNotice("파일을 찾을 수 없어요"); return }
+    guard FileManager.default.fileExists(atPath: path) else { App.shared.store.showNotice(L("File not found")); return }
     let url = URL(fileURLWithPath: path)
     let ext = url.pathExtension.lowercased()
     if ext == "md" || ext == "markdown" { MarkdownWindows.show(path); return }
@@ -68,7 +68,7 @@ enum MarkdownWindows {
   static let nav = MDNav()
 
   static func show(_ path: String) {
-    let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "(읽을 수 없는 파일)"
+    let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? L("(This file can’t be read)")
     if let w = open.first(where: { $0.representedFilename == path }) {
       (w.contentView as? WKWebView)?.loadHTMLString(MD.html(text, title: (path as NSString).lastPathComponent), baseURL: URL(fileURLWithPath: (path as NSString).deletingLastPathComponent))
       w.makeKeyAndOrderFront(nil); return

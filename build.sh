@@ -15,14 +15,16 @@ EXE="agentdm"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/scripts" "$APP/Contents/Resources/dashboard/parts"
 sed -e "s/__APP_NAME__/$APP_NAME/g" -e "s/__BUNDLE_ID__/$BUNDLE_ID/g" -e "s/__EXE__/$EXE/g" Info.plist > "$APP/Contents/Info.plist"
-for L in ko en Base; do
-  mkdir -p "$APP/Contents/Resources/$L.lproj"
+# 화면 글자: Resources/<언어>.lproj (영어가 기본, 새 언어는 폴더만 더하면 된다). 키 검사는 scripts/check-l10n.sh
+for D in Resources/*.lproj; do
+  L="${D:t:r}"
+  cp -R "$D" "$APP/Contents/Resources/$L.lproj"
   printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$APP_NAME" "$APP_NAME" > "$APP/Contents/Resources/$L.lproj/InfoPlist.strings"
 done
 # 글꼴은 시스템 글꼴(SF Pro · Apple SD Gothic Neo)만 쓴다 — 번들에 넣는 글꼴 파일은 없다.
 cp scripts/cli-status.sh scripts/usage-pty.py scripts/usage-parse.py "$APP/Contents/Resources/scripts/"
 chmod +x "$APP/Contents/Resources/scripts/cli-status.sh"
-cp dashboard/index.html dashboard/dash.js "$APP/Contents/Resources/dashboard/"
+cp dashboard/index.html dashboard/i18n.js dashboard/dash.js "$APP/Contents/Resources/dashboard/"
 cp dashboard/parts/drawer.css dashboard/parts/drawer.html dashboard/parts/drawer.js "$APP/Contents/Resources/dashboard/parts/"
 # 앱 아이콘: 저작권 없는 기본 도형으로 만든다(scripts/make-icon.swift). 실패해도 빌드는 계속.
 if [[ ! -f build/AppIcon.icns ]]; then

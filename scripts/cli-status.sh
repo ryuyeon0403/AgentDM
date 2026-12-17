@@ -3,7 +3,7 @@
 # 사용법: cli-status.sh status|usage|cost|mcp|doctor|help   (앱 번들 Resources/scripts/ 에 들어 있다)
 # CLI 화면 명령은 채팅으로 실행되지 않으니 같은 내용을 명령으로 뽑아 답한다.
 # 계정 이메일·조직 ID·토큰은 출력하지 않는다.
-# claude 나 codex 중 없는 쪽은 '연결 안 됨'으로만 알리고 넘어간다(엔진은 둘 중 하나만 있어도 된다).
+# claude 나 codex 중 없는 쪽은 'not connected'로만 알리고 넘어간다(엔진은 둘 중 하나만 있어도 된다).
 cmd="${1:-help}"
 # AGENTDM_CLAUDE_BIN · AGENTDM_CODEX_BIN(시험용 덮어쓰기)이 있으면 그 경로로만 판단한다.
 has_claude() { if [[ -n "${AGENTDM_CLAUDE_BIN:-}" ]]; then [[ -x "$AGENTDM_CLAUDE_BIN" ]]; else command -v claude >/dev/null 2>&1; fi; }
@@ -13,16 +13,16 @@ case "$cmd" in
     if has_codex; then
       echo "Codex: $(codex --version 2>/dev/null) · $(codex login status 2>&1 | head -1)"
     else
-      echo "Codex: 연결 안 됨"
+      echo "Codex: not connected"
     fi
-    if ! has_claude; then echo "Claude Code: 연결 안 됨"; exit 0; fi
-    echo "버전: $(claude --version 2>/dev/null)"
-    echo "위치: $(command -v claude)"
+    if ! has_claude; then echo "Claude Code: not connected"; exit 0; fi
+    echo "Version: $(claude --version 2>/dev/null)"
+    echo "Path: $(command -v claude)"
     claude auth status 2>/dev/null | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
-print("로그인:", "됨" if d.get("loggedIn") else "안 됨", "/", d.get("authMethod",""), "/", d.get("planTier") or d.get("subscriptionType",""))
-print("로그인 만료:", (d.get("loginExpiresAt") or "")[:10])'
+print("Signed in:", "yes" if d.get("loggedIn") else "no", "/", d.get("authMethod",""), "/", d.get("planTier") or d.get("subscriptionType",""))
+print("Sign-in expires:", (d.get("loginExpiresAt") or "")[:10])'
     ;;
   usage)
     # 남은 사용량: 숨은 PTY로 claude /usage 를 열어 읽는다(토큰 안 씀, 약 20초). 출력 = 이름|사용%|남은%|초기화
@@ -51,13 +51,13 @@ for f in glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl")):
         msgs+=1
         tot["input"]+=u.get("input_tokens",0); tot["output"]+=u.get("output_tokens",0)
         tot["cache_read"]+=u.get("cache_read_input_tokens",0); tot["cache_write"]+=u.get("cache_creation_input_tokens",0)
-print(f"오늘({today}) Claude Code 응답 {msgs:,}건")
-print(f"입력 {tot['input']:,} · 출력 {tot['output']:,} · 캐시 읽기 {tot['cache_read']:,} · 캐시 쓰기 {tot['cache_write']:,} 토큰")
+print(f"Today ({today}): {msgs:,} Claude Code responses")
+print(f"Input {tot['input']:,} · output {tot['output']:,} · cache read {tot['cache_read']:,} · cache write {tot['cache_write']:,} tokens")
 EOF
     ;;
   mcp)
     if ! has_claude; then
-      echo "Claude Code: 연결 안 됨"
+      echo "Claude Code: not connected"
       has_codex && codex mcp list 2>&1 | sed '/^$/d'
       exit 0
     fi
@@ -65,18 +65,18 @@ EOF
     p=$!; ( sleep 60; kill $p 2>/dev/null ) & w=$!; wait $p; kill $w 2>/dev/null
     ;;
   doctor)
-    has_codex && echo "Codex: $(codex --version 2>/dev/null) · $(codex login status 2>&1 | head -1)" || echo "Codex: 연결 안 됨"
-    if ! has_claude; then echo "Claude Code: 연결 안 됨"; exit 0; fi
-    echo "버전: $(claude --version 2>/dev/null)"
-    echo "위치: $(command -v claude)"
-    echo "설정 폴더: $HOME/.claude"
-    claude auth status >/dev/null 2>&1 && echo "로그인: 정상" || echo "로그인: 문제 있음"
-    echo "MCP 연결 문제:"
+    has_codex && echo "Codex: $(codex --version 2>/dev/null) · $(codex login status 2>&1 | head -1)" || echo "Codex: not connected"
+    if ! has_claude; then echo "Claude Code: not connected"; exit 0; fi
+    echo "Version: $(claude --version 2>/dev/null)"
+    echo "Path: $(command -v claude)"
+    echo "Config folder: $HOME/.claude"
+    claude auth status >/dev/null 2>&1 && echo "Sign-in: OK" || echo "Sign-in: problem"
+    echo "MCP connection problems:"
     ( cd /tmp && claude mcp list 2>&1 | grep -E "Needs authentication|Failed|✘" | sed 's/^/  /' ) || true
     ;;
   help|*)
-    has_claude || { echo "Claude Code 가 연결되지 않아 Claude 명령은 쓸 수 없어. /status /mcp /doctor 는 Codex 상태를 보여 줘."; exit 0; }
-    echo "채팅에서 쓸 수 있는 Claude 명령: /status /usage /cost /mcp /doctor /help"
-    echo "/clear /model /resume 같은 건 터미널 Claude 화면에서만 돼."
+    has_claude || { echo "Claude Code is not connected, so Claude commands are unavailable. /status, /mcp and /doctor show the Codex status."; exit 0; }
+    echo "Claude commands that work in chat: /status /usage /cost /mcp /doctor /help"
+    echo "/clear, /model, /resume and similar only work in the Claude terminal UI."
     ;;
 esac

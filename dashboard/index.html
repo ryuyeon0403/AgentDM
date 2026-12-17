@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Jira 대시보드</title>
+<title>Jira Dashboard</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 시안 F (목업) · 방향 ① Graphite & Amber
      근거: _workspace/03_design-cinematic.md · 03_design-product.md · 03_design-3dweb.md
@@ -197,16 +197,16 @@ body.dw-resizing{cursor:ew-resize;user-select:none}
 <header class="top">
   <img src="avatar.png" alt="">
   <div class="name"><span id="botName">Bot</span><span>·</span>Jira</div>
-  <div class="proj" id="proj" role="tablist" aria-label="프로젝트"></div>
+  <div class="proj" id="proj" role="tablist" aria-label="Projects"></div>
   <div class="sp"></div>
-  <div class="upd"><span class="warn" id="warn" hidden>● 갱신 실패 — 이전 데이터</span><span id="src"></span><span class="mono" id="upd"></span>
-    <button id="refresh" title="새로고침"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M11.5 7A4.5 4.5 0 1 1 9.9 3.6M11.5 1.8v2.6H8.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="upd"><span class="warn" id="warn" hidden>● Refresh failed — showing earlier data</span><span id="src"></span><span class="mono" id="upd"></span>
+    <button id="refresh" title="Refresh"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M11.5 7A4.5 4.5 0 1 1 9.9 3.6M11.5 1.8v2.6H8.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 </header>
 
 <section class="hero" id="hero">
   <div class="in">
     <div class="lead">
-      <div class="lbl">지금 확인할 일</div>
+      <div class="lbl">Needs your attention</div>
       <div class="num" id="todoN"></div>
       <div class="sub" id="todoSub"></div>
     </div>
@@ -216,27 +216,27 @@ body.dw-resizing{cursor:ew-resize;user-select:none}
 
 <main id="main">
   <section class="sect" id="todoSect">
-    <div class="sh"><span id="iTodo"></span>할 일 <span class="n" id="nTodo"></span></div>
+    <div class="sh"><span id="iTodo"></span>To do <span class="n" id="nTodo"></span></div>
     <div class="todo-grid" id="todoGrid"></div>
-    <details class="oldbox" id="oldBox" hidden><summary><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>오래된 할일 <span class="mono" id="nOld"></span> <span style="color:var(--t3)">· 1년 넘게 그대로</span></summary><div class="rows" id="oldRows"></div></details>
+    <details class="oldbox" id="oldBox" hidden><summary><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Stale <span class="mono" id="nOld"></span> <span style="color:var(--t3)">· untouched for over a year</span></summary><div class="rows" id="oldRows"></div></details>
   </section>
   <section class="sect">
-    <div class="sh"><span id="iProg"></span>작업 중 <span class="n" id="nProg"></span></div>
+    <div class="sh"><span id="iProg"></span>In progress <span class="n" id="nProg"></span></div>
     <div class="rows" id="progRows"></div>
   </section>
   <section class="sect">
-    <div class="sh"><span id="iRev"></span>리뷰 요청 <span class="n" id="nRev"></span></div>
+    <div class="sh"><span id="iRev"></span>In review <span class="n" id="nRev"></span></div>
     <div class="rows" id="revRows"></div>
   </section>
   <section class="sect">
     <details class="done" id="doneBox">
-      <summary class="sh"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span id="iDone"></span>반영완료 <span class="n" id="nDone"></span>
-        <span class="period" id="period" role="tablist" aria-label="기간"><button data-days="30">30일</button><button data-days="60">60일</button><button data-days="90">90일</button></span></summary>
+      <summary class="sh"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span id="iDone"></span>Shipped <span class="n" id="nDone"></span>
+        <span class="period" id="period" role="tablist" aria-label="Period"><button data-days="30">30 days</button><button data-days="60">60 days</button><button data-days="90">90 days</button></span></summary>
       <div id="doneRows"></div>
     </details>
   </section>
   <section class="sect">
-    <div class="sh">배포 흐름</div>
+    <div class="sh">Deploy pipeline</div>
     <div class="flow">
       <div class="st">develop <b id="dDev">–</b></div><div class="ln"></div>
       <div class="st">final <b id="dFin">–</b></div><div class="ln"></div>
@@ -246,38 +246,39 @@ body.dw-resizing{cursor:ew-resize;user-select:none}
 </main>
 
 <!-- 상세 Drawer 마크업 (재사용용, v2) — drawer.css · drawer.js 와 함께 -->
-<aside id="drawer" aria-hidden="true" role="dialog" aria-label="일감 상세">
-  <div class="dw-resize" id="dwResize" title="드래그해서 폭 조절" aria-hidden="true"></div>
-  <button class="x" id="close" title="닫기 (Esc)" aria-label="닫기">✕</button>
+<aside id="drawer" aria-hidden="true" role="dialog" aria-label="Issue details">
+  <div class="dw-resize" id="dwResize" title="Drag to resize" aria-hidden="true"></div>
+  <button class="x" id="close" title="Close (Esc)" aria-label="Close">✕</button>
   <div class="hd">
     <div id="dKey" class="dw-key"></div>
     <div id="dTitle" class="dw-title"></div>
-    <div class="dw-badges"><span class="badge2 dw-stat" id="dStat" role="button" tabindex="0" title="상태 바꾸기"></span><span class="badge2" id="dPrio"></span><span class="badge2 dw-ex" id="dEx">예시</span></div>
+    <div class="dw-badges"><span class="badge2 dw-stat" id="dStat" role="button" tabindex="0" title="Change status"></span><span class="badge2" id="dPrio"></span><span class="badge2 dw-ex" id="dEx">Example</span></div>
     <div class="trmenu" id="trMenu" hidden></div>
   </div>
   <div class="bd">
-    <div class="row"><span>담당 / 보고자</span><span id="dPeople"></span></div>
-    <div class="row"><span>생성 / 업데이트</span><span id="dDate" class="dw-mono"></span></div>
-    <div class="sec">배포 단계</div>
+    <div class="row"><span>Assignee / Reporter</span><span id="dPeople"></span></div>
+    <div class="row"><span>Created / Updated</span><span id="dDate" class="dw-mono"></span></div>
+    <div class="sec">Deploy stage</div>
     <div class="chk"><div id="p0">develop</div><div id="p1">final</div><div id="p2">master</div></div>
-    <div id="dSumBox"><div class="sec">설명 요약</div>
+    <div id="dSumBox"><div class="sec">Summary</div>
     <div class="asis"><b>AS-IS</b><span id="dAs"></span><b>TO-BE</b><span id="dTo"></span></div></div>
-    <div id="dBodyBox" hidden><div class="sec">설명</div><div id="dBody" class="rich"></div>
+    <div id="dBodyBox" hidden><div class="sec">Description</div><div id="dBody" class="rich"></div>
       <div id="dImgs" class="imgs-full"></div><div id="dFiles" class="chips"></div></div>
-    <div id="dAttBox"><div class="sec">첨부</div><div class="thumbs" id="dAtt"></div></div>
-    <div class="sec">최근 댓글</div><div id="dCmt"></div>
+    <div id="dAttBox"><div class="sec">Attachments</div><div class="thumbs" id="dAtt"></div></div>
+    <div class="sec">Recent comments</div><div id="dCmt"></div>
     <div id="cmtBox" class="cmtbox" hidden>
-      <textarea id="cmtIn" rows="3" placeholder="댓글 쓰기 — @ 로 멘션 · **굵게** · ⌘Enter 보내기"></textarea>
+      <textarea id="cmtIn" rows="3" placeholder="Write a comment — @ to mention · **bold** · ⌘Enter to send"></textarea>
       <div class="mention" id="mention" hidden></div>
-      <div class="cmt-act"><span class="hint" id="cmtHint"></span><button id="cmtSend" disabled>보내기</button></div>
+      <div class="cmt-act"><span class="hint" id="cmtHint"></span><button id="cmtSend" disabled>Send</button></div>
     </div>
   </div>
   <div class="dwtoast" id="dwToast" hidden></div>
-  <div class="acts"><a id="dJira" class="pri" href="#" target="_blank">Jira 열기 ↗</a><a id="dChat" href="#">채팅 열기</a></div>
+  <div class="acts"><a id="dJira" class="pri" href="#" target="_blank">Open in Jira ↗</a><a id="dChat" href="#">Open Chat</a></div>
 </aside>
 
-<div id="lb" data-opens-drawer role="dialog" aria-label="이미지 크게 보기"><button class="x" aria-label="닫기">✕</button><button class="prev" aria-label="이전">←</button><img alt=""><div class="cap"></div><div class="ld" hidden>원본 받는 중…</div><button class="next" aria-label="다음">→</button></div>
+<div id="lb" data-opens-drawer role="dialog" aria-label="Image viewer"><button class="x" aria-label="Close">✕</button><button class="prev" aria-label="Previous">←</button><img alt=""><div class="cap"></div><div class="ld" hidden>Loading the original…</div><button class="next" aria-label="Next">→</button></div>
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 <script>document.getElementById("botName").textContent = (window.AGENTDM && window.AGENTDM.botName) || "Bot";</script>
 <script src="parts/drawer.js"></script>
 

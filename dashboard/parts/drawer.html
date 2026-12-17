@@ -1,30 +1,30 @@
 <!-- 상세 Drawer 마크업 (재사용용, v2) — drawer.css · drawer.js 와 함께 -->
-<aside id="drawer" aria-hidden="true" role="dialog" aria-label="일감 상세">
-  <div class="dw-resize" id="dwResize" title="드래그해서 폭 조절" aria-hidden="true"></div>
-  <button class="x" id="close" title="닫기 (Esc)" aria-label="닫기">✕</button>
+<aside id="drawer" aria-hidden="true" role="dialog" aria-label="Issue details">
+  <div class="dw-resize" id="dwResize" title="Drag to resize" aria-hidden="true"></div>
+  <button class="x" id="close" title="Close (Esc)" aria-label="Close">✕</button>
   <div class="hd">
     <div id="dKey" class="dw-key"></div>
     <div id="dTitle" class="dw-title"></div>
-    <div class="dw-badges"><span class="badge2 dw-stat" id="dStat" role="button" tabindex="0" title="상태 바꾸기"></span><span class="badge2" id="dPrio"></span><span class="badge2 dw-ex" id="dEx">예시</span></div>
+    <div class="dw-badges"><span class="badge2 dw-stat" id="dStat" role="button" tabindex="0" title="Change status"></span><span class="badge2" id="dPrio"></span><span class="badge2 dw-ex" id="dEx">Example</span></div>
     <div class="trmenu" id="trMenu" hidden></div>
   </div>
   <div class="bd">
-    <div class="row"><span>담당 / 보고자</span><span id="dPeople"></span></div>
-    <div class="row"><span>생성 / 업데이트</span><span id="dDate" class="dw-mono"></span></div>
-    <div class="sec">배포 단계</div>
+    <div class="row"><span>Assignee / Reporter</span><span id="dPeople"></span></div>
+    <div class="row"><span>Created / Updated</span><span id="dDate" class="dw-mono"></span></div>
+    <div class="sec">Deploy stage</div>
     <div class="chk"><div id="p0">develop</div><div id="p1">final</div><div id="p2">master</div></div>
-    <div id="dSumBox"><div class="sec">설명 요약</div>
+    <div id="dSumBox"><div class="sec">Summary</div>
     <div class="asis"><b>AS-IS</b><span id="dAs"></span><b>TO-BE</b><span id="dTo"></span></div></div>
-    <div id="dBodyBox" hidden><div class="sec">설명</div><div id="dBody" class="rich"></div>
+    <div id="dBodyBox" hidden><div class="sec">Description</div><div id="dBody" class="rich"></div>
       <div id="dImgs" class="imgs-full"></div><div id="dFiles" class="chips"></div></div>
-    <div id="dAttBox"><div class="sec">첨부</div><div class="thumbs" id="dAtt"></div></div>
-    <div class="sec">최근 댓글</div><div id="dCmt"></div>
+    <div id="dAttBox"><div class="sec">Attachments</div><div class="thumbs" id="dAtt"></div></div>
+    <div class="sec">Recent comments</div><div id="dCmt"></div>
     <div id="cmtBox" class="cmtbox" hidden>
-      <textarea id="cmtIn" rows="3" placeholder="댓글 쓰기 — @ 로 멘션 · **굵게** · ⌘Enter 보내기"></textarea>
+      <textarea id="cmtIn" rows="3" placeholder="Write a comment — @ to mention · **bold** · ⌘Enter to send"></textarea>
       <div class="mention" id="mention" hidden></div>
-      <div class="cmt-act"><span class="hint" id="cmtHint"></span><button id="cmtSend" disabled>보내기</button></div>
+      <div class="cmt-act"><span class="hint" id="cmtHint"></span><button id="cmtSend" disabled>Send</button></div>
     </div>
   </div>
   <div class="dwtoast" id="dwToast" hidden></div>
-  <div class="acts"><a id="dJira" class="pri" href="#" target="_blank">Jira 열기 ↗</a><a id="dChat" href="#">채팅 열기</a></div>
+  <div class="acts"><a id="dJira" class="pri" href="#" target="_blank">Open in Jira ↗</a><a id="dChat" href="#">Open Chat</a></div>
 </aside>

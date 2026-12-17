@@ -93,7 +93,7 @@ struct SplitHandle: View {
   var onDrag: (CGFloat) -> Void
   var onEnd: () -> Void
   var onDouble: () -> Void
-  var tip = "드래그해 폭 조절 · 더블클릭하면 균등 분배"
+  var tip = L("Drag to resize · Double-click to even out")
   @State private var hot = false
 
   var body: some View {

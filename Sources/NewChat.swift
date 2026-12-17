@@ -5,7 +5,7 @@ import SwiftUI
 import AppKit
 
 enum NewChat {
-  static let defaultTitle = "새 채팅"
+  static let defaultTitle = L("New Chat")
   static let keyPrefix = "CHAT-"
 
   /// 있는 채팅(활성·정리됨)이거나 파일이 남아 있으면 true.
@@ -41,7 +41,7 @@ enum NewChat {
   static func retitleIfNeeded(_ key: String, firstMessage text: String) {
     guard key.hasPrefix(keyPrefix) else { return }
     let m = Chats.meta(key)
-    guard (m["title"] ?? "") == defaultTitle,
+    guard AppLanguage.every("New Chat").contains(m["title"] ?? ""),   // 만든 뒤 화면 언어를 바꿨어도
           !Chats.read(key).contains(where: { $0.from == "owner" }) else { return }
     let line = text.split(separator: "\n", omittingEmptySubsequences: true).first
       .map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
@@ -62,26 +62,33 @@ struct NewChatButton: View {
       if let pick, engines.installed.count > 1 {
         Menu {
           ForEach(EngineKind.allCases) { k in
-            Button("\(k.label) 로 새 채팅\(k == EngineStatus.defaultKind ? " (기본)" : "")") { pick(k) }
+            Button(k == EngineStatus.defaultKind ? L("New Chat with \(k.label) (default)") : L("New Chat with \(k.label)")) { pick(k) }
           }
         } label: {
           Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 16)
-        .foregroundStyle(Pal.accent).help("엔진을 골라 새 채팅")
+        .foregroundStyle(Pal.accent).help(L("New chat with a specific engine"))
       }
     }
   }
+  // 사이드바가 좁거나 문구가 긴 언어에서는 글자를 빼고 + 만 남긴다.
   private var button: some View {
+    ViewThatFits(in: .horizontal) {
+      labeled(true)
+      labeled(false)
+    }
+  }
+  private func labeled(_ showText: Bool) -> some View {
     Button(action: action) {
       HStack(spacing: 4) {
-        Image(systemName: "plus").font(.system(size: 11, weight: .bold))
-        Text("새 채팅").font(.system(size: 12, weight: .semibold))
+        Image(systemName: "plus").font(.system(size: showText ? 11 : 13, weight: .bold))
+        if showText { Text(L("New Chat")).font(.system(size: 12, weight: .semibold)) }
       }
       .foregroundStyle(Pal.accent)
       .padding(.horizontal, 8).frame(height: 26)
       .background(RoundedRectangle(cornerRadius: 6).fill(hover ? Pal.text.opacity(0.10) : Color.clear))
     }
-    .buttonStyle(.plain).fixedSize().help("새 채팅 (⌘N)").onHover { hover = $0 }
+    .buttonStyle(.plain).fixedSize().help(L("New Chat (⌘N)")).onHover { hover = $0 }
   }
 }

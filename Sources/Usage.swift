@@ -156,7 +156,7 @@ struct ProviderUsageRow: View {
         Text(parts.joined(separator: " · "))
           .foregroundStyle(SidePal.text).lineLimit(1).truncationMode(.tail)
       } else {
-        Text("\(name) 사용량 없음").foregroundStyle(Pal.faint)
+        Text(L("No \(name) usage data")).foregroundStyle(Pal.faint)
       }
     }
     .fixedSize()
@@ -165,9 +165,9 @@ struct ProviderUsageRow: View {
 
   private var tip: String {
     var l: [String] = []
-    if let s = u.session { l.append("\(name) 5시간: \(s.used)% 사용, \(100 - s.used)% 남음" + (s.reset.map { " · \(usageLeft($0, now: now)) 뒤 초기화" } ?? "")) }
-    if let w = u.week { l.append("\(name) 주간: \(w.used)% 사용, \(100 - w.used)% 남음" + (w.reset.map { " · \(usageLeft($0, now: now)) 뒤 초기화" } ?? "")) }
-    if let e = u.extra { l.append("\(name) \(e.0) 주간: \(e.1.used)% 사용") }
+    if let s = u.session { l.append(L("\(name) 5-hour limit: \(s.used)% used, \(100 - s.used)% left") + (s.reset.map { L(" · resets in \(usageLeft($0, now: now))") } ?? "")) }
+    if let w = u.week { l.append(L("\(name) weekly limit: \(w.used)% used, \(100 - w.used)% left") + (w.reset.map { L(" · resets in \(usageLeft($0, now: now))") } ?? "")) }
+    if let e = u.extra { l.append(L("\(name) \(e.0) weekly limit: \(e.1.used)% used")) }
     return l.joined(separator: "\n")
   }
 }
@@ -179,11 +179,11 @@ struct UsageStatusBar: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: 14) {
-      Text("사용").foregroundStyle(Pal.faint)
+      Text(L("Usage")).foregroundStyle(Pal.faint)
       if engines.checked && engines.installed.isEmpty {
-        Text("엔진 연결 안 됨 · 설정에서 Claude Code 또는 Codex CLI 를 연결해 주세요").foregroundStyle(Pal.faint)
+        Text(L("No engine connected · Connect Claude Code or Codex CLI in Settings")).foregroundStyle(Pal.faint)
       } else if m.claude.session == nil && m.codex.session == nil {
-        Text(m.failed ? "사용량을 못 읽었어 · 오른쪽 버튼으로 다시" : "사용량 읽는 중…").foregroundStyle(Pal.faint)
+        Text(m.failed ? L("Couldn’t read usage · Use the button on the right to retry") : L("Reading usage…")).foregroundStyle(Pal.faint)
       } else {
         row(.claude, ProviderUsageRow(name: "Claude", appPath: "/Applications/Claude.app", fallback: "asterisk", u: m.claude, now: m.now))
         row(.codex, ProviderUsageRow(name: "Codex", appPath: "/Applications/ChatGPT.app", fallback: "circle.hexagongrid", u: m.codex, now: m.now))
@@ -210,13 +210,12 @@ struct UsageStatusBar: View {
   /// 깔리지 않은 엔진은 막대 대신 '연결 안 됨'.
   @ViewBuilder private func row(_ k: EngineKind, _ r: ProviderUsageRow) -> some View {
     if engines.isAvailable(k) { r } else {
-      Text("\(k.label) 연결 안 됨").foregroundStyle(Pal.faint).fixedSize()
+      Text(L("\(k.label) not connected")).foregroundStyle(Pal.faint).fixedSize()
     }
   }
 
   private var updatedTip: String {
-    guard let u = m.updated else { return "지금 새로 읽기" }
-    let f = DateFormatter(); f.dateFormat = "HH:mm"
-    return "\(f.string(from: u)) 기준 · 30분마다 새로 읽음 · 누르면 지금 새로 읽기"
+    guard let u = m.updated else { return L("Refresh now") }
+    return L("As of \(When.hm.string(from: u)) · Updates every 30 minutes · Click to refresh now")
   }
 }

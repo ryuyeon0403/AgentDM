@@ -30,14 +30,14 @@ enum Capture {
   /// 창 캡처 요청: 앱은 화면을 직접 캡처하지 않는다(화면 기록 권한 팝업이 뜨지 않게).
   /// <폴더>/requests/<이름>.req 에 창 번호를 적고, 바깥 셸(scripts/capture-run.sh)이 screencapture -l 로 찍기를 최대 20초 기다린다.
   @MainActor static func shot(_ w: NSWindow?, _ name: String, then: @escaping () -> Void) {
-    guard let w else { note("\(name): 창 없음"); then(); return }
+    guard let w else { note("\(name): no window"); then(); return }
     let path = "\(dir)/\(name).png"
     let req = dir + "/requests"
     try? FileManager.default.createDirectory(atPath: req, withIntermediateDirectories: true)
     try? "\(w.windowNumber) \(path)\n".write(toFile: "\(req)/\(name).req", atomically: true, encoding: .utf8)
     wait(20, until: { FileManager.default.fileExists(atPath: path) }) {
       try? FileManager.default.removeItem(atPath: "\(req)/\(name).req")
-      note("\(name): " + (FileManager.default.fileExists(atPath: path) ? "바깥에서 screencapture -l \(w.windowNumber)" : "캡처 없음(바깥 셸이 찍지 않음)"))
+      note("\(name): " + (FileManager.default.fileExists(atPath: path) ? "captured by screencapture -l \(w.windowNumber)" : "no capture (the outer shell did not take it)"))
       then()
     }
   }
@@ -55,21 +55,21 @@ enum Capture {
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     NSApp.setActivationPolicy(.accessory)
     App.shared.quietLaunch = true
-    note("데이터 폴더: \(DATA_DIR)")
+    note("data folder: \(DATA_DIR)")
     MainActor.assumeIsolated { wizard() }
   }
 
   @MainActor static func wizard() {
     let sw = SetupWindow.shared
     sw.show(step: 0, activate: false)
-    guard let m = sw.model else { note("마법사 모델 없음"); NSApp.terminate(nil); return }
+    guard let m = sw.model else { note("no wizard model"); NSApp.terminate(nil); return }
     // 원래 완료 처리 대신 캡처 흐름으로.
     m.onFinish = { sw.window?.orderOut(nil); chat() }
     hide(sw.window)
     sw.window?.setFrame(NSRect(x: 0, y: 0, width: 900, height: 660), display: true)
     // 1) 예시 캐릭터
     m.draft.botName = env["AGENTDM_CAPTURE_BOT"] ?? "Luna"
-    m.draft.ownerName = env["AGENTDM_CAPTURE_OWNER"] ?? "테스터"
+    m.draft.ownerName = env["AGENTDM_CAPTURE_OWNER"] ?? "Tester"
     m.applyPreset(.friend)
     m.avatarId = "cat"
     m.jiraSite = "https://example.atlassian.net"
@@ -91,10 +91,10 @@ enum Capture {
           if i == 1 {
             note("Claude: \(m.claude.headline) \(m.claude.detail)")
             note("Codex: \(m.codex.headline)")
-            note("기본 엔진 후보: \(m.readyEngines.map(\.rawValue)) → \(m.defaultEngine.rawValue)")
+            note("ready engines: \(m.readyEngines.map(\.rawValue)) → \(m.defaultEngine.rawValue)")
           }
           if i == 2 { note("GitHub: \(m.github.headline)") }
-          if i == 3 { note("MCP: \(m.mcpUnavailable ? "claude 없음" : (m.mcp ?? []).map { "\($0.name)=\($0.status)" }.joined(separator: ", "))") }
+          if i == 3 { note("MCP: \(m.mcpUnavailable ? "claude missing" : (m.mcp ?? []).map { "\($0.name)=\($0.status)" }.joined(separator: ", "))") }
           shot(sw.window, "wizard-\(i + 1)-\(names[i])") { step(i + 1) }
         }
       }
@@ -103,7 +103,7 @@ enum Capture {
   }
 
   @MainActor static func chat() {
-    note("마법사 완료: config=\(Config.shared.botName)/\(Config.shared.ownerName) setupDone=\(Config.shared.setupDone) soul=\(FileManager.default.fileExists(atPath: BotHome.soulPath)) avatar=\(FileManager.default.fileExists(atPath: BotHome.avatarPath))")
+    note("wizard done: config=\(Config.shared.botName)/\(Config.shared.ownerName) setupDone=\(Config.shared.setupDone) soul=\(FileManager.default.fileExists(atPath: BotHome.soulPath)) avatar=\(FileManager.default.fileExists(atPath: BotHome.avatarPath))")
     App.shared.setupFinished()
     NSApp.setActivationPolicy(.accessory)
     let w = App.shared.window
@@ -111,11 +111,11 @@ enum Capture {
     w?.setFrame(NSRect(x: 0, y: 0, width: 1040, height: 700), display: true)
     let store = App.shared.store
     wait(3, until: { store.selected != nil && !store.tickets.isEmpty }) {
-      guard let key = store.selected else { note("채팅 없음"); NSApp.terminate(nil); return }
+      guard let key = store.selected else { note("no chat"); NSApp.terminate(nil); return }
       if let e = env["AGENTDM_CAPTURE_ENGINE"].flatMap(EngineKind.init(rawValue:)) { ChatRunner.setEngine(key, e) }
-      note("엔진: \(ChatRunner.engineKind(key).rawValue) (기본 \(EngineStatus.defaultKind.rawValue), 설정 \(Config.shared.engine.defaultEngine))")
-      let ask = env["AGENTDM_CAPTURE_ASK"] ?? "안녕! 한 문장으로 너를 소개해 줘."
-      note("채팅 \(key) 에 보냄: \(ask)")
+      note("engine: \(ChatRunner.engineKind(key).rawValue) (default \(EngineStatus.defaultKind.rawValue), config \(Config.shared.engine.defaultEngine))")
+      let ask = env["AGENTDM_CAPTURE_ASK"] ?? "Hi! Introduce yourself in one sentence."
+      note("sent to chat \(key): \(ask)")
       var finished = false
       ChatRunner.shared.onFinish = { k in if k == key { finished = true } }
       ownerSays(key, ask)
@@ -127,7 +127,7 @@ enum Capture {
               shot(w, "chat-2-roundtrip") {
                 for m in Chats.read(key) { note("[\(m.from)\(m.kind.isEmpty ? "" : "/\(m.kind)")] \(m.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }
                 let sk = ChatRunner.engineKind(key).sessionMetaKey
-                note("세션(\(sk)): \(Chats.meta(key)[sk] ?? "-")")
+                note("session (\(sk)): \(Chats.meta(key)[sk] ?? "-")")
                 if env["AGENTDM_CAPTURE_SECOND"] != nil { second(key, w) } else { NSApp.terminate(nil) }
               }
             }
@@ -141,12 +141,12 @@ enum Capture {
   @MainActor static func second(_ key: String, _ w: NSWindow?) {
     var finished = false
     ChatRunner.shared.onFinish = { k in if k == key { finished = true } }
-    ownerSays(key, env["AGENTDM_CAPTURE_SECOND"] ?? "방금 내가 뭐라고 물었지?")
+    ownerSays(key, env["AGENTDM_CAPTURE_SECOND"] ?? "What did I just ask you?")
     wait(240, until: { finished }) {
       DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
         if let last = Chats.read(key).last { note("[\(last.from)] \(last.text.prefix(200).replacingOccurrences(of: "\n", with: " "))") }
         let sk = ChatRunner.engineKind(key).sessionMetaKey
-        note("세션(\(sk)) 두 번째 뒤: \(Chats.meta(key)[sk] ?? "-")")
+        note("session (\(sk)) after the second turn: \(Chats.meta(key)[sk] ?? "-")")
         shot(w, "chat-3-resume") { NSApp.terminate(nil) }
       }
     }

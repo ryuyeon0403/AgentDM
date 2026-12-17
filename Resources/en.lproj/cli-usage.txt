@@ -1,0 +1,29 @@
+Usage:
+  chat.sh post <KEY> "<text>" [--image <path>]... [--thread <parent id>]   Post as the bot (several images are fine, text is optional with images). Notifies you if the chat isn't in view.
+                                  Prints the new message id. --thread: post as a reply in that message's thread
+  chat.sh react <KEY> <message id> <emoji> [--remove]   React as the bot (--remove takes it back). Doesn't notify anyone
+  chat.sh ids <KEY> [<count>]     Recent message ids, senders and first lines (10 by default, thread replies marked with ↳)
+  chat.sh post <KEY> "<text>" --diff <repo> <commit> [-- <file>...]   Post a commit as a diff card (everything after -- is a file)
+  chat.sh post <KEY> "<text>" --diff-file <patch|->                   Post a patch, e.g. uncommitted changes (git diff > x.patch)
+  chat.sh open <KEY>              Open that chat
+  chat.sh archive <KEY> [--reason "shipped"]   Archive a chat (kept in chats/archive/, comes back when a new message arrives)
+  chat.sh unarchive <KEY>         Move an archived chat back to the list
+  chat.sh list [--archived]       KEY, title, last activity and status
+  chat.sh dashboard open          Open the Jira dashboard (⌘D)
+  chat.sh dashboard refresh [--file <json>]   Reload from Jira (read-only), or load JSON prepared by the bot
+  chat.sh deploy-refresh [--fetch]  Recalculate deploy stages (dev/fin/master) and update the badges (--fetch: run git fetch origin first)
+  chat.sh workers [list]          Workers running now (set by hand)
+  chat.sh workers set "<title>"   Mark a worker as running (clears itself after 3 hours)
+  chat.sh workers clear ["<title>"]  Clear the mark (all of them without a title)
+  chat.sh status <KEY> working "<what you're doing>" [--anim alternate|random|swim|dance|draw]   Show that the bot is working (default alternate: switches every 20 seconds; clears itself after 30 minutes)
+  chat.sh status <KEY> idle       Clear the status (posting clears it too)
+  chat.sh send <KEY> "<text>" [--image <path>]...   Send a message to the bot as the user (same as typing in the app)
+  chat.sh new <KEY> "<title>" ["<summary>"] ["<url>"] [--parent <parent KEY>]   Start a chat for a new issue and ask the bot to explain it
+                                  (--parent: nest it under that chat. If the chat already exists, only the parent changes)
+  chat.sh parent <KEY> <parent KEY>   Nest a chat under another one · chat.sh parent <KEY> --clear to undo
+  chat.sh rename <old KEY> <new KEY> ["<title>"] ["<url>"]   Change a chat's KEY (e.g. turn a CHAT-… chat into a Jira issue).
+                                  Messages, attachments, status and nested chats move along. Fails if the new KEY exists
+  chat.sh delete <KEY>            Delete a chat (moved to chats/trash/<KEY>-<time>/, not erased; nested chats are released)
+  chat.sh delete-msg <KEY> <message id>...   Delete messages with their replies and reactions. The originals stay in
+                                  chats/trash/<KEY>-messages.jsonl. Get ids from chat.sh ids
+  chat.sh notify "<title>" "<body>" ["<url>"]   Send a plain notification

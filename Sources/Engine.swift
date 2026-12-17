@@ -35,12 +35,12 @@ struct EngineFailure: Error {
   /// 채팅에 보여 줄 사람 말.
   var message: String {
     switch kind {
-    case .notInstalled: return "\(engine.product)(\(engine.command) 명령)를 찾지 못했어요. 설정에서 설치 안내를 확인하거나 이 채팅의 엔진을 바꿔 주세요."
-    case .notLoggedIn: return "\(engine.label) 에 로그인되어 있지 않아요. 설정의 '엔진 연결'에서 로그인해 주세요."
-    case .sessionLost: return "이전 대화 세션을 찾지 못해 새로 시작했어요."
-    case .timeout: return "답이 너무 오래 걸려서 멈췄어요. 다시 보내 주세요."
-    case .cancelled: return "응답을 멈췄어요."
-    case .other: return "봇이 답하지 못했어요: \(detail.prefix(300))"
+    case .notInstalled: return L("Couldn’t find \(engine.product) (the \(engine.command) command). Open Settings for install steps, or switch this chat to another engine.")
+    case .notLoggedIn: return L("You’re not signed in to \(engine.label). Sign in from Settings → Connect an engine.")
+    case .sessionLost: return L("Couldn’t find the previous session, so a new one was started.")
+    case .timeout: return L("The reply took too long and was stopped. Try sending your message again.")
+    case .cancelled: return L("Response stopped.")
+    case .other: return L("The bot couldn’t reply: \(String(detail.prefix(300)))")
     }
   }
   /// 설정 화면으로 가는 버튼을 보일지.
@@ -506,17 +506,10 @@ final class ChatRunner {
     let m = Chats.meta(key)
     let soul = (try? String(contentsOfFile: BotHome.soulPath, encoding: .utf8)) ?? ""
     let memory = (try? String(contentsOfFile: BotHome.memoryPath, encoding: .utf8)) ?? ""
-    let title = m["title"].map { " · 제목: \($0)" } ?? ""
+    let title = m["title"].map { L(" · Title: \($0)") } ?? ""
+    let rules = TextResource.render("bot-rules", "md", ["appName": c.appName, "botName": c.botName, "ownerName": c.ownerName, "key": key, "title": title])
     return """
-    # \(c.appName) 앱 규칙
-    너는 macOS 채팅 앱 \(c.appName) 안에서 사용자와 대화하는 봇 '\(c.botName)'이다. 사용자를 '\(c.ownerName)'(이)라고 부른다.
-    지금 대화: 채팅 KEY \(key)\(title)
-    - 너의 마지막 답은 앱이 이 채팅에 자동으로 올린다. 답을 chat.sh 로 다시 올리지 마라.
-    - 일이 길어지면 중간 진행 상황을 `chat.sh post \(key) "<짧은 소식>"` 로 올릴 수 있다. 그림은 `--image <경로>` 를 붙인다.
-    - 진행 표시 문구는 `chat.sh status \(key) working "<지금 하는 일>"` 로 바꾼다.
-    - 지금 폴더(봇 홈)의 MEMORY.md 는 너의 기억이다. 오래 기억할 것은 거기에 짧게 적어라. skills/ 에는 반복되는 절차 메모를 둔다.
-    - 사용자가 보낸 그림은 글 끝 '첨부 이미지' 경로에 있다. 파일 읽기 도구로 볼 수 있다.
-
+    \(rules)
     # SOUL.md
     \(soul)
 
@@ -527,8 +520,8 @@ final class ChatRunner {
 
   static func prompt(_ items: [Pending]) -> String {
     items.map { p in
-      var s = p.text.isEmpty ? "(그림만 보냄)" : p.text
-      if !p.images.isEmpty { s += "\n\n첨부 이미지:\n" + p.images.map { "- \($0)" }.joined(separator: "\n") }
+      var s = p.text.isEmpty ? L("(Image only)") : p.text
+      if !p.images.isEmpty { s += L("\n\nAttached images:\n") + p.images.map { "- \($0)" }.joined(separator: "\n") }
       return s
     }.joined(separator: "\n\n---\n\n")
   }
@@ -542,7 +535,7 @@ final class ChatRunner {
     let session = retry ? nil : Chats.meta(key)[sessionKey]
     let req = EngineRequest(key: key, prompt: ChatRunner.prompt(items), systemPrompt: ChatRunner.systemPrompt(key: key),
                             sessionId: session?.isEmpty == false ? session : nil, images: items.flatMap(\.images))
-    Chats.writeStatus(key, working: true, text: "생각하는 중…", thread: thread ?? "")
+    Chats.writeStatus(key, working: true, text: L("Thinking…"), thread: thread ?? "")
     App.shared.busy += 1
     let store = App.shared.store
     store.setStream(key, "")
@@ -562,7 +555,7 @@ final class ChatRunner {
         // 봇이 chat.sh post 를 하면 진행 표시가 꺼진다 — 아직 답하는 중이면 다시 켠다(가끔만 확인).
         if Date().timeIntervalSince(lastStatus) > 2 {
           lastStatus = Date()
-          if Chats.readStatus(key)?.active != true { Chats.writeStatus(key, working: true, text: "답 쓰는 중…", thread: thread ?? "") }
+          if Chats.readStatus(key)?.active != true { Chats.writeStatus(key, working: true, text: L("Writing a reply…"), thread: thread ?? "") }
         }
       case .tool(let n):
         lastStatus = Date()
@@ -581,7 +574,7 @@ final class ChatRunner {
           return
         }
         if f.kind == .cancelled {
-          if !text.isEmpty { Chats.append(key, from: "bot", text: text + "\n\n(멈춤)", thread: thread) }
+          if !text.isEmpty { Chats.append(key, from: "bot", text: text + L("\n\n(stopped)"), thread: thread) }
           Chats.append(key, from: "system", text: f.message, kind: "notice")
         } else {
           Chats.append(key, from: "system", text: "⚠︎ " + f.message, kind: f.needsSetup ? "engine-setup" : "error")
@@ -605,12 +598,12 @@ final class ChatRunner {
 
   static func toolLabel(_ n: String) -> String {
     switch n {
-    case "Read", "Grep", "Glob": return "파일 살펴보는 중…"
-    case "Edit", "Write", "MultiEdit", "NotebookEdit": return "파일 고치는 중…"
-    case "Bash": return "명령 실행 중…"
-    case "WebSearch", "WebFetch": return "웹에서 찾는 중…"
-    case "TodoWrite": return "할 일 정리 중…"
-    default: return n.hasPrefix("mcp__") ? "\(n.split(separator: "__").dropFirst().first ?? "도구") 쓰는 중…" : "\(n) 쓰는 중…"
+    case "Read", "Grep", "Glob": return L("Looking through files…")
+    case "Edit", "Write", "MultiEdit", "NotebookEdit": return L("Editing files…")
+    case "Bash": return L("Running a command…")
+    case "WebSearch", "WebFetch": return L("Searching the web…")
+    case "TodoWrite": return L("Planning the work…")
+    default: return n.hasPrefix("mcp__") ? L("Using \(n.split(separator: "__").dropFirst().first.map(String.init) ?? "MCP")…") : L("Using \(n)…")
     }
   }
 }

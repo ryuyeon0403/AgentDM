@@ -7,11 +7,11 @@ enum AtGroup: Int, CaseIterable {
   case bot, claudeSkill, claudeAgent, claudeCmd, codex
   var tag: String {
     switch self {
-    case .bot: return "봇 스킬"
-    case .claudeSkill: return "Claude 스킬"
-    case .claudeAgent: return "Claude 에이전트"
-    case .claudeCmd: return "Claude 명령"
-    case .codex: return "Codex 스킬"
+    case .bot: return L("Bot skill")
+    case .claudeSkill: return L("Claude skill")
+    case .claudeAgent: return L("Claude agent")
+    case .claudeCmd: return L("Claude command")
+    case .codex: return L("Codex skill")
     }
   }
 }
@@ -56,10 +56,10 @@ enum AtCatalog {
 
   /// 채팅으로는 CLI 화면 명령이 실행되지 않는다. 봇이 cli-status.sh(앱 번들 scripts/) 로 같은 내용을 뽑아 답할 수 있는 것만 남긴다.
   static let claudeBuiltins: [(String, String)] = [
-    ("/status", "버전·로그인·모델 상태(봇이 대신 확인)"), ("/usage", "남은 사용량·초기화 시각(봇이 대신 확인)"),
-    ("/cost", "오늘 토큰 사용량(봇이 대신 집계)"),
-    ("/mcp", "MCP 연결 상태(봇이 대신 확인)"), ("/doctor", "설치 상태 점검(봇이 대신 확인)"),
-    ("/help", "채팅에서 쓸 수 있는 명령 목록"),
+    ("/status", L("Version, sign-in and model (your bot checks for you)")), ("/usage", L("Usage left and reset times (your bot checks for you)")),
+    ("/cost", L("Today’s token usage (your bot adds it up)")),
+    ("/mcp", L("MCP connections (your bot checks for you)")), ("/doctor", L("Installation check-up (your bot runs it for you)")),
+    ("/help", L("Commands you can use in a chat")),
   ]
   static let codexBuiltins: [(String, String)] = []
 
@@ -233,7 +233,7 @@ final class AtPopupView: NSView {
     addSubview(scroll)
     setAccessibilityElement(true)
     setAccessibilityRole(.list)
-    setAccessibilityLabel("멘션 자동완성")
+    setAccessibilityLabel(L("Mention suggestions"))
     updateColors()
   }
   required init?(coder: NSCoder) { fatalError() }
@@ -302,7 +302,7 @@ final class AtPopupView: NSView {
     let y = bounds.height - Self.footerH
     NSColor.separatorColor.setFill()
     NSRect(x: 0, y: y, width: bounds.width, height: 1).fill()
-    let hint = "↑↓ 이동 · Enter/Tab 넣기 · Esc 닫기"
+    let hint = L("↑↓ Move · Enter/Tab Insert · Esc Close")
     let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor]
     (hint as NSString).draw(at: NSPoint(x: 10, y: y + 4), withAttributes: a)
   }

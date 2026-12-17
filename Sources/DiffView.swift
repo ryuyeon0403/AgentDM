@@ -126,23 +126,23 @@ func buildRows(_ f: DFile, fileIndex fi: Int, side: Bool, expanded: Set<String>)
     let hidden = h.oldStart > 0 ? h.oldStart - prevOldEnd : 0
     prevOldEnd = h.oldStart + h.oldCount
     var head = ""
-    if hidden > 0 { head += "⋯ \(hidden)줄 숨김     " }
+    if hidden > 0 { head += L("⋯ \(hidden) lines hidden") + "     " }
     head += "@@ -\(h.oldStart),\(h.oldCount) +\(h.newStart),\(h.newCount) @@"
     if !h.ctx.isEmpty { head += "  \(h.ctx)" }
     rows.append(.meta(head, link: nil))
     var o = h.oldStart, n = h.newStart, i = 0
-    let L = h.lines
-    while i < L.count {
-      if L[i].kind == " " {
+    let ls = h.lines
+    while i < ls.count {
+      if ls[i].kind == " " {
         var j = i
-        while j < L.count && L[j].kind == " " { j += 1 }
+        while j < ls.count && ls[j].kind == " " { j += 1 }
         let run = j - i, key = "f\(fi)h\(hi)r\(i)"
         let fold = run > FOLD_MIN && !expanded.contains(key)
         for k in i..<j {
           let idx = k - i
-          if fold && idx == FOLD_KEEP { rows.append(.meta("⋯ \(run - 2 * FOLD_KEEP)줄 숨김 — 눌러서 펼치기", link: "diffexpand:\(key)")) }
+          if fold && idx == FOLD_KEEP { rows.append(.meta(L("⋯ \(run - 2 * FOLD_KEEP) lines hidden — click to expand"), link: "diffexpand:\(key)")) }
           if fold && idx >= FOLD_KEEP && idx < run - FOLD_KEEP { o += 1; n += 1; continue }
-          let t = L[k].text
+          let t = ls[k].text
           rows.append(side ? .pair(DCell(num: o, kind: " ", text: t, emph: nil), DCell(num: n, kind: " ", text: t, emph: nil))
                            : .line(old: o, new: n, kind: " ", text: t, emph: nil))
           o += 1; n += 1
@@ -151,8 +151,8 @@ func buildRows(_ f: DFile, fileIndex fi: Int, side: Bool, expanded: Set<String>)
         continue
       }
       var dels: [String] = [], adds: [String] = []
-      while i < L.count && L[i].kind == "-" { dels.append(L[i].text); i += 1 }
-      while i < L.count && L[i].kind == "+" { adds.append(L[i].text); i += 1 }
+      while i < ls.count && ls[i].kind == "-" { dels.append(ls[i].text); i += 1 }
+      while i < ls.count && ls[i].kind == "+" { adds.append(ls[i].text); i += 1 }
       var de: [NSRange?] = Array(repeating: nil, count: dels.count), ae: [NSRange?] = Array(repeating: nil, count: adds.count)
       for k in 0..<min(dels.count, adds.count) { (de[k], ae[k]) = wordEmph(dels[k], adds[k]) }
       if side {
@@ -380,17 +380,17 @@ final class DiffTextView: NSTextView {
       if clickedLine == nil, idx > 0 { clickedLine = ts.attribute(.diffLine, at: idx - 1, effectiveRange: nil) as? String }
     }
     let m = NSMenu()
-    let copy = NSMenuItem(title: "복사", action: #selector(copy(_:)), keyEquivalent: "c")
+    let copy = NSMenuItem(title: L("Copy"), action: #selector(copy(_:)), keyEquivalent: "c")
     copy.isEnabled = selectedRange().length > 0
     m.addItem(copy)
-    let line = NSMenuItem(title: "이 줄 복사", action: #selector(copyClickedLine), keyEquivalent: "")
+    let line = NSMenuItem(title: L("Copy Line"), action: #selector(copyClickedLine), keyEquivalent: "")
     line.target = self
     line.isEnabled = clickedLine != nil
     m.addItem(line)
     m.addItem(.separator())
-    m.addItem(NSMenuItem(title: "찾기…", action: #selector(NSTextView.performFindPanelAction(_:)), keyEquivalent: "f"))
+    m.addItem(NSMenuItem(title: L("Find…"), action: #selector(NSTextView.performFindPanelAction(_:)), keyEquivalent: "f"))
     m.items.last?.tag = Int(NSFindPanelAction.showFindPanel.rawValue)
-    m.addItem(NSMenuItem(title: "전체 선택", action: #selector(selectAll(_:)), keyEquivalent: "a"))
+    m.addItem(NSMenuItem(title: L("Select All"), action: #selector(selectAll(_:)), keyEquivalent: "a"))
     return m
   }
 
@@ -511,7 +511,7 @@ enum DiffWindows {
   static func show(_ d: DiffPayload) {
     let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 860),
                      styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-    w.title = d.title.isEmpty ? "코드 변경" : d.title
+    w.title = d.title.isEmpty ? L("Code changes") : d.title
     w.isReleasedWhenClosed = false
     w.contentView = NSHostingView(rootView: ScrollView { DiffBlock(diff: d, big: true).padding(16) }.background(Pal.chatBg))
     w.center()
@@ -638,7 +638,7 @@ struct DiffBlock: View {
       }
       if !big && open {
         Button { setOpen(false) } label: {
-          Label("접기", systemImage: "chevron.up").font(.system(size: 12))
+          Label(L("Collapse"), systemImage: "chevron.up").font(.system(size: 12))
         }
         .buttonStyle(.link)
       }
@@ -684,7 +684,7 @@ struct DiffBlock: View {
             }
           }
           if files.count > shownFiles.count {
-            Text("외 \(files.count - shownFiles.count)개 파일").font(.system(size: 11)).foregroundStyle(Pal.sub)
+            Text(L("+ \(files.count - shownFiles.count) more files")).font(.system(size: 11)).foregroundStyle(Pal.sub)
           }
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
@@ -708,7 +708,7 @@ struct DiffBlock: View {
       .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: t.border)))
       .textSelection(.enabled)
       Button { setOpen(true) } label: {
-        Label(total > pl.count ? "펼치기 (전체 \(total)줄)" : "펼치기", systemImage: "chevron.down").font(.system(size: 12))
+        Label(total > pl.count ? L("Expand (all \(total) lines)") : L("Expand"), systemImage: "chevron.down").font(.system(size: 12))
       }
       .buttonStyle(.link)
     }
@@ -732,11 +732,11 @@ struct DiffBlock: View {
     return HStack(spacing: 8) {
       Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Pal.accent)
       VStack(alignment: .leading, spacing: 1) {
-        Text(diff.title.isEmpty ? "코드 변경" : diff.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Pal.text).lineLimit(1)
+        Text(diff.title.isEmpty ? L("Code changes") : diff.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Pal.text).lineLimit(1)
         HStack(spacing: 6) {
           if !diff.repo.isEmpty { Text((diff.repo as NSString).lastPathComponent) }
           if !diff.commit.isEmpty { Text(diff.commit).font(.system(size: 11, design: .monospaced)) }
-          Text("\(files.count)개 파일")
+          Text(L("\(files.count) files"))
           Text("+\(adds)").foregroundStyle(Color(nsColor: DiffTheme(dark: scheme == .dark).addSign))
           Text("−\(dels)").foregroundStyle(Color(nsColor: DiffTheme(dark: scheme == .dark).delSign))
         }
@@ -744,12 +744,12 @@ struct DiffBlock: View {
       }
       Spacer(minLength: 8)
       Picker("", selection: Binding(get: { side ? "side" : "inline" }, set: { modePref = $0 })) {
-        Text("좌우").tag("side")
-        Text("한 줄").tag("inline")
+        Text(L("Split")).tag("side")
+        Text(L("Unified")).tag("inline")
       }
-      .pickerStyle(.segmented).labelsHidden().frame(width: 110).help("보기 전환 (기억됨)")
-      DiffToolButton(icon: wrap ? "text.alignleft" : "arrow.left.and.right", tip: wrap ? "줄바꿈 중 — 눌러서 가로 스크롤" : "가로 스크롤 중 — 눌러서 줄바꿈") { wrap.toggle() }
-      if !big { DiffToolButton(icon: "arrow.up.left.and.arrow.down.right", tip: "크게 보기") { DiffWindows.show(diff) } }
+      .pickerStyle(.segmented).labelsHidden().frame(width: 110).help(L("Change the view (remembered)"))
+      DiffToolButton(icon: wrap ? "text.alignleft" : "arrow.left.and.right", tip: wrap ? L("Wrapping lines — click to scroll sideways instead") : L("Scrolling sideways — click to wrap lines")) { wrap.toggle() }
+      if !big { DiffToolButton(icon: "arrow.up.left.and.arrow.down.right", tip: L("View Larger")) { DiffWindows.show(diff) } }
     }
   }
 }
@@ -791,7 +791,7 @@ struct DiffFileCard: View {
         if file.status == "renamed", !file.oldPath.isEmpty, file.oldPath != file.path {
           Text("← \(file.oldPath)").font(.system(size: 11, design: .monospaced)).foregroundStyle(Color(nsColor: t.num)).lineLimit(1)
         }
-        if let badge = ["new": "새 파일", "deleted": "삭제", "renamed": "이름 변경"][file.status] {
+        if let badge = ["new": L("New file"), "deleted": L("Deleted"), "renamed": L("Renamed")][file.status] {
           Text(badge).font(.system(size: 10, weight: .semibold)).padding(.horizontal, 5).padding(.vertical, 1)
             .background(Color(nsColor: t.metaBg), in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(Color(nsColor: t.metaFg))
         }
@@ -799,17 +799,17 @@ struct DiffFileCard: View {
         Text("+\(file.adds)").font(.system(size: 11.5, weight: .semibold, design: .monospaced)).foregroundStyle(Color(nsColor: t.addSign))
         Text("−\(file.dels)").font(.system(size: 11.5, weight: .semibold, design: .monospaced)).foregroundStyle(Color(nsColor: t.delSign))
         Button { copyPath() } label: { Image(systemName: "doc.on.doc").font(.system(size: 11)) }
-          .buttonStyle(.plain).foregroundStyle(Color(nsColor: t.num)).help("경로 복사")
+          .buttonStyle(.plain).foregroundStyle(Color(nsColor: t.num)).help(L("Copy Path"))
       }
       .padding(.horizontal, 10).frame(height: 32)
       .background(Color(nsColor: t.header))
       .contentShape(Rectangle())
       .onTapGesture { collapsed.toggle() }
-      .contextMenu { Button("경로 복사") { copyPath() } }
+      .contextMenu { Button(L("Copy Path")) { copyPath() } }
       if !collapsed {
         Rectangle().fill(Color(nsColor: t.border)).frame(height: 1)
         if file.binary {
-          Text("바이너리 파일 — 미리보기 없음").font(.system(size: 12)).foregroundStyle(Color(nsColor: t.num))
+          Text(L("Binary file — no preview")).font(.system(size: 12)).foregroundStyle(Color(nsColor: t.num))
             .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Color(nsColor: t.bg))
         } else {
           DiffCodeView(file: file, fileIndex: index, side: side, wrap: wrap, dark: dark, expanded: $expanded)

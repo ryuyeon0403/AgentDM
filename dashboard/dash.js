@@ -9,32 +9,32 @@
   const DEFAULT_PROJECT = ((window.AGENTDM && window.AGENTDM.projects) || [])[0] || '*';
   const I = Drawer.ICON;
   const $ = id => document.getElementById(id);
+  const tr = window.t;         // 일감 변수 t 가 가리는 곳에서 쓰는 번역 함수
   const post = m => { try { window.webkit.messageHandlers.dash.postMessage(m); } catch {} };
   // 잡히지 않은 JS 오류도 앱 로그로(조용히 안 되는 일이 없게)
-  addEventListener('error', e => post({type: 'dashlog', msg: `JS 오류: ${String(e.message).slice(0, 200)} (${String(e.filename || '').split('/').pop()}:${e.lineno})`}));
-  addEventListener('unhandledrejection', e => post({type: 'dashlog', msg: 'JS 오류(promise): ' + String(e.reason && e.reason.message || e.reason).slice(0, 200)}));
+  addEventListener('error', e => post({type: 'dashlog', msg: `JS error: ${String(e.message).slice(0, 200)} (${String(e.filename || '').split('/').pop()}:${e.lineno})`}));
+  addEventListener('unhandledrejection', e => post({type: 'dashlog', msg: 'JS error (promise): ' + String(e.reason && e.reason.message || e.reason).slice(0, 200)}));
   const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
 
   // 제어 문자(예: Jira 이름에 섞인 U+0008)는 지운다 — □ 로 보이지 않게
   const clean = s => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F�]/g, '');
   const esc = s => clean(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const days = iso => Math.floor((Date.now() - new Date(iso)) / 86400000);
-  const md = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  const hm = iso => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const md = iso => { const d = new Date(iso); return isNaN(d) ? '' : DATE.md.format(d); };
+  const hm = iso => { const d = new Date(iso); return isNaN(d) ? '' : DATE.hm.format(d); };
   const proj = key => key.split('-')[0];
 
   let byKey = {}, ALL = [];
   let project = store.get('dashProject') || DEFAULT_PROJECT;
   let period = PERIODS.includes(+store.get('dashPeriod')) ? +store.get('dashPeriod') : 30;
   const inPeriod = t => t.status !== 'done' || t.doneDays <= period;
-  const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
-  const oldMeta = t => t.old ? `<span><span class="dot"></span><span class="old">${t.age}일째</span></span>` : '';
-  const card = t => `
-    <div class="card" data-opens-drawer data-key="${t.key}" tabindex="0">
-      <div class="k">${t.key}</div>
-      <div class="t">${esc(t.title)}</div>
-      <div class="m"><span class="mono">생성 ${t.created}</span><span>${esc(t.prio)}</span>${oldMeta(t)}<span class="sn">${esc(t.statusName)}</span></div>
+  const oldMeta = i => i.old ? `<span><span class="dot"></span><span class="old">${t('%@ days', i.age)}</span></span>` : '';
+  const card = i => `
+    <div class="card" data-opens-drawer data-key="${i.key}" tabindex="0">
+      <div class="k">${i.key}</div>
+      <div class="t">${esc(i.title)}</div>
+      <div class="m"><span class="mono">${t('Created %@', i.created)}</span><span>${esc(i.prio)}</span>${oldMeta(i)}<span class="sn">${esc(i.statusName)}</span></div>
     </div>`;
   const row = t => `<div class="r" data-opens-drawer data-key="${t.key}" tabindex="0">${I[t.status]}<span class="k">${t.key}</span><span class="t">${esc(t.title)}</span>
     <span>${t.deploy ? `<span class="dep">${t.deploy}</span>` : oldMeta(t)}</span><span class="m">${t.updated}</span></div>`;
@@ -56,7 +56,7 @@
     ALL.filter(inPeriod).forEach(t => { count[t.proj] = (count[t.proj] || 0) + 1; });
     const keys = Object.keys(count).sort((a, b) => (b === DEFAULT_PROJECT) - (a === DEFAULT_PROJECT) || count[b] - count[a] || a.localeCompare(b));
     if (project !== '*' && !count[project]) project = count[DEFAULT_PROJECT] ? DEFAULT_PROJECT : '*';
-    $('proj').innerHTML = [['*', '전체', ALL.filter(inPeriod).length], ...keys.map(k => [k, k, count[k]])]
+    $('proj').innerHTML = [['*', t('All'), ALL.filter(inPeriod).length], ...keys.map(k => [k, k, count[k]])]
       .map(([k, label, n]) => `<button role="tab" aria-selected="${k === project}" class="${k === project ? 'on' : ''}" data-proj="${k}">${label}<i>${n}</i></button>`).join('');
   }
   $('proj').addEventListener('click', e => {
@@ -76,8 +76,8 @@
     }).filter(i => i.status !== 'done' || i.doneDays <= Math.max(...PERIODS));
     byKey = Object.fromEntries(ALL.map(t => [t.key, t]));
     paint();
-    $('upd').textContent = json.updatedAt ? `${md(json.updatedAt)} ${hm(json.updatedAt)} 갱신` : '아직 불러오지 않음';
-    $('src').textContent = json.source === 'file' ? '파일' : 'Jira';
+    $('upd').textContent = json.updatedAt ? t('Updated %@', `${md(json.updatedAt)} ${hm(json.updatedAt)}`) : t('Not loaded yet');
+    $('src').textContent = json.source === 'file' ? t('File') : 'Jira';
     $('warn').hidden = !json.error; $('warn').title = json.error || '';
     $('refresh').classList.remove('spin');
     if (Drawer.current && byKey[Drawer.current.key]) Drawer.open(byKey[Drawer.current.key]);
@@ -94,30 +94,30 @@
     const todo = todoAll.filter(t => !ancient.includes(t));
     $('todoN').textContent = todo.length;
     const oldest = todo.filter(t => t.old)[0];
-    $('todoSub').innerHTML = !todo.length ? (ancient.length ? `최근 할일 없음 · 오래된 할일 <span class="mono">${ancient.length}</span>` : '지금은 새로 확인할 일이 없어요')
-      : oldest ? `<span class="dot"></span><span class="mono">${oldest.key}</span> · <span class="old">${oldest.age}일째</span> 대기` : `가장 최근 <span class="mono">${todo[todo.length - 1].key}</span>`;
+    $('todoSub').innerHTML = !todo.length ? (ancient.length ? t('Nothing recent · Stale %@', `<span class="mono">${ancient.length}</span>`) : t('You’re all caught up'))
+      : oldest ? `<span class="dot"></span>${t('%@ · waiting %@', `<span class="mono">${oldest.key}</span>`, `<span class="old">${t('%@ days', oldest.age)}</span>`)}` : t('Newest %@', `<span class="mono">${todo[todo.length - 1].key}</span>`);
     // 히어로: 할일 카드 크게(오래된 것부터 최대 3장), 더 있으면 '할일 N개 더 보기'
     $('spot').innerHTML = todo.slice(0, SPOT).map(card).join('')
-      + (todo.length > SPOT ? `<div class="more" data-goto="todoSect">할일 ${todo.length - SPOT}개 더 보기</div>` : '')
-      + (!todo.length ? `<div class="none">${all ? '' : project + ' 에는 '}확인할 할일이 없어요.</div>` : '');
+      + (todo.length > SPOT ? `<div class="more" data-goto="todoSect">${t('Show %@ more', todo.length - SPOT)}</div>` : '')
+      + (!todo.length ? `<div class="none">${all ? t('Nothing to do here.') : t('Nothing to do in %@.', project)}</div>` : '');
     $('nTodo').textContent = todo.length; $('nProg').textContent = by('progress').length; $('nRev').textContent = by('review').length; $('nDone').textContent = by('done').length;
-    $('todoGrid').innerHTML = todo.map(card).join('') || '<div class="empty">할 일이 없어요</div>';
+    $('todoGrid').innerHTML = todo.map(card).join('') || `<div class="empty">${t('Nothing to do')}</div>`;
     $('oldBox').hidden = !ancient.length; $('nOld').textContent = ancient.length; $('oldRows').innerHTML = ancient.map(row).join('');
-    $('progRows').innerHTML = by('progress').map(row).join('') || '<div class="empty r">없음</div>';
-    $('revRows').innerHTML = by('review').map(row).join('') || '<div class="empty r">없음</div>';
+    $('progRows').innerHTML = by('progress').map(row).join('') || `<div class="empty r">${t('None')}</div>`;
+    $('revRows').innerHTML = by('review').map(row).join('') || `<div class="empty r">${t('None')}</div>`;
     // 반영완료: 선택 기간 · 최신순 · 30일은 날짜별, 60/90일은 주별 구분선
     const done = by('done').sort((a, b) => a.doneIso < b.doneIso ? 1 : -1);
     const groups = [];
     for (const t of done) {
       const d = new Date(t.doneIso);
       let gk, label;
-      if (period <= 30) { gk = d.toDateString(); label = `<b>${d.getMonth() + 1}/${d.getDate()} (${WD[d.getDay()]})</b>`; }
+      if (period <= 30) { gk = d.toDateString(); label = `<b>${DATE.wd.format(d)}</b>`; }
       else { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const e = new Date(m); e.setDate(m.getDate() + 6);
-        gk = m.toDateString(); label = `<b>${m.getMonth() + 1}/${m.getDate()} – ${e.getMonth() + 1}/${e.getDate()}</b> 주`; }
+        gk = m.toDateString(); label = `<b>${t('Week of %@ – %@', DATE.md.format(m), DATE.md.format(e))}</b>`; }
       let g = groups[groups.length - 1]; if (!g || g.k !== gk) groups.push(g = {k: gk, label, items: []}); g.items.push(t);
     }
-    $('doneRows').innerHTML = groups.map(g => `<div class="grp">${g.label}<span class="mono">${g.items.length}건</span></div><div class="rows">${g.items.map(row).join('')}</div>`).join('')
-      || `<div class="rows"><div class="empty r">최근 ${period}일 반영완료 없음</div></div>`;
+    $('doneRows').innerHTML = groups.map(g => `<div class="grp">${g.label}<span class="mono">${g.items.length}</span></div><div class="rows">${g.items.map(row).join('')}</div>`).join('')
+      || `<div class="rows"><div class="empty r">${t('Nothing shipped in the last %@ days', period)}</div></div>`;
     document.querySelectorAll('#period button').forEach(b => b.classList.toggle('on', +b.dataset.days === period));
     window.__markSel && window.__markSel();
     // 배포 흐름: 선택한 프로젝트 일감 중 그 단계까지 간 수(master 는 final·develop 에도 센다)
@@ -146,7 +146,7 @@
       if (!got) return `<div class="im sk" title="${esc(a.name)}"></div>`;
       if (!g || !g.thumb) return `<div class="im fail">${esc(a.name)}</div>`;
       return `<div class="im" data-lb="${i}" title="${esc(a.name)}"><img src="../data/${g.thumb}" alt="${esc(a.name)}" onerror="this.parentNode.className='im fail';this.parentNode.textContent=this.alt"><span class="nm">${esc(a.name)}</span></div>`;
-    }).join('') + (files.length ? `<div class="files">그 밖의 첨부 ${files.length}개: ${files.map(f => esc(f.name)).join(', ')}</div>` : '');
+    }).join('') + (files.length ? `<div class="files">${tr('Other attachments (%@): %@', files.length, files.map(f => esc(f.name)).join(', '))}</div>` : '');
     if (!got) post({type: 'attachments', key: t.key, atts: imgs.map(a => ({id: a.id, name: a.name, mime: a.mime, size: a.size}))});
   }
   window.dashAttachments = (key, list) => { imgCache[key] = list; if (Drawer.current && Drawer.current.key === key) renderAtt(Drawer.current); };
@@ -211,41 +211,41 @@
   });
   menu.addEventListener('click', e => { if (Date.now() - pdAt < 1000) return; if (menuAct) menuAct(e); });
   async function openMenu() {
-    const t = Drawer.current; if (!t) { dlog('상태 메뉴 중단: 열린 일감 없음(Drawer.current 없음)'); return; }
+    const t = Drawer.current; if (!t) { dlog('status menu aborted: no open issue (Drawer.current is empty)'); return; }
     menuAct = null;
     menu.hidden = false; stat.setAttribute('aria-expanded', 'true');
-    menu.innerHTML = '<div class="msg">가능한 상태를 불러오는 중…</div>';
+    menu.innerHTML = `<div class="msg">${tr('Loading statuses…')}</div>`;
     try {
       const list = await jira('transitions', {key: t.key});
       if (!Drawer.current || Drawer.current.key !== t.key) return;
       menu.innerHTML = list.length ? list.map((x, i) => x.required.length
-        ? `<div class="it dis">${esc(x.name)}<span class="to">→ ${esc(x.to)}</span></div><div class="note">필수 입력(${esc(x.required.join(', '))})이 있어 여기선 바꿀 수 없어요 · <a href="${t.url}" target="_blank">Jira에서 열기 ↗</a></div>`
+        ? `<div class="it dis">${esc(x.name)}<span class="to">→ ${esc(x.to)}</span></div><div class="note">${tr('This one needs extra fields (%@), so it can’t be changed here', esc(x.required.join(', ')))} · <a href="${t.url}" target="_blank">${tr('Open in Jira ↗')}</a></div>`
         : `<div class="it" data-i="${i}">${esc(x.name)}<span class="to">→ ${esc(x.to)}</span></div>`).join('')
-        : '<div class="msg">지금 바꿀 수 있는 상태가 없어요</div>';
+        : `<div class="msg">${tr('No status changes available right now')}</div>`;
       menuAct = e => {
         const it = e.target.closest('.it[data-i]'); if (!it) return;
         const x = list[+it.dataset.i];
-        dlog(`상태 메뉴: ${x.name} 선택 → 확인 표시`, t.key);
-        menu.innerHTML = `<div class="ask"><b>${esc(t.statusName)}</b> → <b>${esc(x.to)}</b> 으로 바꿀까요?</div><div class="btns"><button data-no>취소</button><button class="pri" data-yes>바꾸기</button></div>`;
+        dlog(`status menu: picked ${x.name} → asking to confirm`, t.key);
+        menu.innerHTML = `<div class="ask">${tr('Change %@ → %@?', `<b>${esc(t.statusName)}</b>`, `<b>${esc(x.to)}</b>`)}</div><div class="btns"><button data-no>${tr('Cancel')}</button><button class="pri" data-yes>${tr('Change')}</button></div>`;
         menuAct = async e2 => {
-          if (e2.target.closest('[data-no]')) { dlog('상태 메뉴: 취소', t.key); return closeMenu(); }
+          if (e2.target.closest('[data-no]')) { dlog('status menu: cancelled', t.key); return closeMenu(); }
           if (!e2.target.closest('[data-yes]')) return;
-          dlog(`상태 메뉴: 바꾸기 클릭 → ${x.to} 요청`, t.key);
-          menu.innerHTML = '<div class="msg">바꾸는 중…</div>';
+          dlog(`status menu: confirmed → requesting ${x.to}`, t.key);
+          menu.innerHTML = `<div class="msg">${tr('Changing…')}</div>`;
           try {
             await jira('transition', {key: t.key, id: x.id, from: t.statusName, to: x.to});
             const it2 = byKey[t.key]; if (it2) { it2.statusName = x.to; it2.status = x.bucket; }
             closeMenu(); paint(); Drawer.open(byKey[t.key] || t); toast(`${t.key} → ${x.to}`);
             post({type: 'refresh'});
-          } catch (m) { dlog('상태 메뉴: 바꾸기 실패 ' + m, t.key); menu.innerHTML = `<div class="err">바꾸지 못했어요: ${esc(m)}</div><div class="btns"><a href="${t.url}" target="_blank" style="color:var(--t2);font-size:12px;margin-right:auto;align-self:center">Jira에서 열기 ↗</a><button data-no>닫기</button></div>`;
+          } catch (m) { dlog('status menu: change failed ' + m, t.key); menu.innerHTML = `<div class="err">${tr('Couldn’t change it: %@', esc(m))}</div><div class="btns"><a href="${t.url}" target="_blank" style="color:var(--t2);font-size:12px;margin-right:auto;align-self:center">${tr('Open in Jira ↗')}</a><button data-no>${tr('Close')}</button></div>`;
             menuAct = e3 => { if (e3.target.closest('[data-no]')) closeMenu(); }; }
         };
       };
-    } catch (m) { menu.innerHTML = `<div class="err">불러오지 못했어요: ${esc(m)}</div>`; }
+    } catch (m) { menu.innerHTML = `<div class="err">${tr('Couldn’t load: %@', esc(m))}</div>`; }
   }
   const toggleMenu = () => {
     if (!menu.hidden) return closeMenu();
-    openMenu().catch(e => { dlog('상태 메뉴 오류: ' + (e && e.message || e)); menu.hidden = false; menu.innerHTML = `<div class="err">메뉴를 열지 못했어요: ${esc(e && e.message || e)}</div>`; });
+    openMenu().catch(e => { dlog('status menu error: ' + (e && e.message || e)); menu.hidden = false; menu.innerHTML = `<div class="err">${t('Couldn’t open the menu: %@', esc(e && e.message || e))}</div>`; });
   };
   stat.addEventListener('click', toggleMenu);
   $('dEx').addEventListener('click', e => { if (e.currentTarget.classList.contains('is-status')) { e.stopPropagation(); toggleMenu(); } });
@@ -281,7 +281,7 @@
   const atQuery = () => { const v = cin.value.slice(0, cin.selectionStart); const m = v.match(/(^|\s)@([^\s@]{0,20})$/); return m ? m[2] : null; };
   function showMentions() {
     mbox.hidden = false;
-    mbox.innerHTML = mList.length ? mList.map((u, i) => `<div class="u ${i === mIdx ? 'on' : ''}" data-i="${i}">${esc(u.name)}</div>`).join('') : '<div class="msg">사람을 찾는 중…</div>';
+    mbox.innerHTML = mList.length ? mList.map((u, i) => `<div class="u ${i === mIdx ? 'on' : ''}" data-i="${i}">${esc(u.name)}</div>`).join('') : `<div class="msg">${t('Searching people…')}</div>`;
   }
   function pick(u) {
     const pos = cin.selectionStart, before = cin.value.slice(0, pos).replace(/@([^\s@]{0,20})$/, '@' + u.name + ' ');
@@ -296,7 +296,7 @@
     mList = []; mIdx = 0; showMentions();
     const key = Drawer.current.key;
     mTimer = setTimeout(async () => { try { mList = await jira('users', {key, q}); mIdx = 0; atQuery() !== null ? showMentions() : (mbox.hidden = true);
-      if (!mList.length) mbox.innerHTML = '<div class="msg">찾는 사람이 없어요</div>'; } catch { mbox.hidden = true; } }, 250);
+      if (!mList.length) mbox.innerHTML = `<div class="msg">${t('No one found')}</div>`; } catch { mbox.hidden = true; } }, 250);
   });
   cin.addEventListener('keydown', e => {
     if (!mbox.hidden && mList.length && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) {
@@ -309,17 +309,17 @@
   });
   async function sendComment() {
     const t = Drawer.current, text = cin.value.trim(); if (!t || !text || sending) return;
-    sending = true; upd(); hint.textContent = '보내는 중…'; hint.className = 'hint';
+    sending = true; upd(); hint.textContent = tr('Sending…'); hint.className = 'hint';
     try {
       const r = await jira('comment', {key: t.key, adf: toADF(text)});
-      const it = byKey[t.key] || t; it.comments = [...(it.comments || []), {id: r.id, who: r.who || '나', when: r.when || '방금', text, mine: true}];
+      const it = byKey[t.key] || t; it.comments = [...(it.comments || []), {id: r.id, who: r.who || tr('You'), when: r.when || tr('just now'), text, mine: true}];
       cin.value = ''; mentions = {}; hint.textContent = ''; delete drafts[t.key];
       renderComments(it);
-      toast('댓글을 달았어요', async () => {
-        try { await jira('deleteComment', {key: t.key, id: r.id}); it.comments = it.comments.filter(c => c.id !== r.id); renderComments(it); toast('댓글을 되돌렸어요'); }
-        catch (m) { toast('되돌리지 못했어요: ' + m); }
+      toast(tr('Comment added'), async () => {
+        try { await jira('deleteComment', {key: t.key, id: r.id}); it.comments = it.comments.filter(c => c.id !== r.id); renderComments(it); toast(tr('Comment removed')); }
+        catch (m) { toast(tr('Couldn’t undo: %@', m)); }
       });
-    } catch (m) { hint.textContent = '보내지 못했어요: ' + m; hint.className = 'hint err'; }
+    } catch (m) { hint.textContent = tr('Couldn’t send: %@', m); hint.className = 'hint err'; }
     sending = false; upd();
   }
   send.addEventListener('click', sendComment);
@@ -328,15 +328,15 @@
     const det = details[t.key] && details[t.key].data;
     if (det) {   // Jira 원문(HTML) 댓글 + 방금 단 내 댓글
       const mine = (t.comments || []).filter(c => c.mine), all = det.comments, hidden = details[t.key].showAll ? 0 : Math.max(0, all.length - 20);
-      $('dCmt').innerHTML = (hidden ? `<button class="morecmt" data-more>이전 댓글 ${hidden}개 더 보기</button>` : '') + all.slice(hidden).map(c => `<div class="cmt"><div class="who">${esc(c.who)} · ${esc(c.when)}</div><div class="rich">${cleanHTML(c.html)}</div></div>`).join('')
+      $('dCmt').innerHTML = (hidden ? `<button class="morecmt" data-more>${tr('Show %@ earlier comments', hidden)}</button>` : '') + all.slice(hidden).map(c => `<div class="cmt"><div class="who">${esc(c.who)} · ${esc(c.when)}</div><div class="rich">${cleanHTML(c.html)}</div></div>`).join('')
         + mine.map(c => `<div class="cmt new"><div class="who">${esc(c.who)} · ${esc(c.when)}</div>${esc(c.text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</div>`).join('')
-        || '<div class="dw-empty">댓글 없음</div>';
+        || `<div class="dw-empty">${tr('No comments')}</div>`;
       wireImages(t.key, $('dCmt'));
       const m = $('dCmt').querySelector('[data-more]'); if (m) m.onclick = e => { e.stopPropagation(); details[t.key].showAll = true; renderComments(t); };
       return;
     }
     // 본문을 받기 전: 잘라내지 않고 받는 중 표시만(목록 데이터의 댓글은 요약본이라 쓰지 않는다)
-    $('dCmt').innerHTML = (t.comments || []).filter(c => c.mine).map(c => `<div class="cmt ${c.mine ? 'new' : ''}"><div class="who">${esc(c.who)} · ${esc(c.when)}</div>${esc(c.text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</div>`).join('') || '<div class="dw-loading">댓글 불러오는 중…</div>';
+    $('dCmt').innerHTML = (t.comments || []).filter(c => c.mine).map(c => `<div class="cmt ${c.mine ? 'new' : ''}"><div class="who">${esc(c.who)} · ${esc(c.when)}</div>${esc(c.text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</div>`).join('') || `<div class="dw-loading">${tr('Loading comments…')}</div>`;
   }
   // ── Drawer 본문: Jira 화면처럼(살균한 원문 HTML), 인라인 이미지는 그 자리에 원본으로 ──
   const details = {};          // key → {data, paths:{id:path}}
@@ -372,12 +372,12 @@
     (loading[k] ||= jira('image', {key, id, mime: (attOf(key, id) || {}).mime || '', name: (attOf(key, id) || {}).name || '', size: (attOf(key, id) || {}).size || 0})
       .then(r => { details[key].paths[id] = r.path; fullCache[k] = r.path; return r.path; }))
       .then(p => { document.querySelectorAll(`#drawer img[data-att="${id}"]`).forEach(i => { i.src = '../data/' + p; i.classList.remove('sk'); i.style.width = ''; }); })
-      .catch(() => { document.querySelectorAll(`#drawer img[data-att="${id}"]`).forEach(i => { const s = document.createElement('span'); s.className = 'img-fail'; s.textContent = i.alt || '이미지'; i.replaceWith(s); }); });
+      .catch(() => { document.querySelectorAll(`#drawer img[data-att="${id}"]`).forEach(i => { const s = document.createElement('span'); s.className = 'img-fail'; s.textContent = i.alt || t('Image'); i.replaceWith(s); }); });
   }
   function renderDetail(t) {
     const d = details[t.key].data;
     $('dSumBox').hidden = true; $('dAttBox').hidden = true; $('dBodyBox').hidden = false;
-    $('dBody').innerHTML = cleanHTML(d.desc) || '<div class="dw-empty">설명 없음</div>';
+    $('dBody').innerHTML = cleanHTML(d.desc) || `<div class="dw-empty">${tr('No description')}</div>`;
     const rest = d.attachments.filter(a => !a.inline && (a.mime || '').startsWith('image/'));
     $('dImgs').innerHTML = rest.map(a => `<figure><img data-att="${a.id}"><figcaption>${esc(a.name)}</figcaption></figure>`).join('');
     const files = d.attachments.filter(a => !(a.mime || '').startsWith('image/'));
@@ -388,10 +388,10 @@
   function loadDetail(t) {
     if (details[t.key] && details[t.key].upd === t.updated) return renderDetail(t);   // Jira에서 바뀌면(updated) 다시 받는다
     $('dBodyBox').hidden = false; $('dSumBox').hidden = true; $('dAttBox').hidden = true;
-    $('dBody').innerHTML = '<div class="dw-loading">Jira 본문 불러오는 중…</div>'; $('dImgs').innerHTML = ''; $('dFiles').innerHTML = '';
+    $('dBody').innerHTML = `<div class="dw-loading">${tr('Loading from Jira…')}</div>`; $('dImgs').innerHTML = ''; $('dFiles').innerHTML = '';
     jira('detail', {key: t.key}).then(d => { details[t.key] = {data: d, paths: (details[t.key] || {}).paths || {}, upd: t.updated}; if (Drawer.current && Drawer.current.key === t.key) renderDetail(Drawer.current); })
       .catch(m => { if (Drawer.current && Drawer.current.key === t.key) {
-        $('dBody').innerHTML = `<div class="dw-loading">본문을 불러오지 못했어요(${esc(m)}) · <a href="${t.url}" target="_blank">Jira에서 열기 ↗</a></div>`; $('dCmt').innerHTML = ''; } });
+        $('dBody').innerHTML = `<div class="dw-loading">${tr('Couldn’t load the description (%@)', esc(m))} · <a href="${t.url}" target="_blank">${tr('Open in Jira ↗')}</a></div>`; $('dCmt').innerHTML = ''; } });
   }
   // 본문·댓글 이미지 클릭 → 라이트박스(크게)
   $('drawer').addEventListener('click', e => {
@@ -418,7 +418,7 @@
   function toast(msg, undo) {
     clearInterval(tTimer); tbox.hidden = false;
     let n = 5;
-    const draw = () => { tbox.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<span class="mono">${n}초</span><button data-undo>되돌리기</button>` : ''); };
+    const draw = () => { tbox.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<span class="mono">${t('%@s', n)}</span><button data-undo>${t('Undo')}</button>` : ''); };
     draw();
     tbox.onclick = e => { if (e.target.closest('[data-undo]') && undo) { clearInterval(tTimer); tbox.hidden = true; undo(); } };
     tTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(tTimer); tbox.hidden = true; } else draw(); }, 1000);
@@ -436,7 +436,7 @@
   Drawer.onOpen = t => {
     prevOpen2 && prevOpen2(t);
     $('dEx').classList.toggle('is-status', !t.example && !!t.statusName && $('dEx').textContent === t.statusName);
-    $('dEx').title = $('dEx').classList.contains('is-status') ? '상태 바꾸기' : '';
+    $('dEx').title = $('dEx').classList.contains('is-status') ? tr('Change status') : '';
     $('cmtBox').hidden = false;
     if (t.key !== lastKey) {
       saveDraft(); closeMenu(); mbox.hidden = true; hint.textContent = ''; tbox.hidden = true; lastKey = t.key;
@@ -456,5 +456,5 @@
 
   // 첫 데이터: 앱이 넣어 주기 전엔 data/jira.json — 브라우저로 직접 열어도 보이게
   if (window.__initialData) render(window.__initialData);
-  else fetch('../data/jira.json').then(r => r.json()).then(render).catch(() => render({issues: [], error: '데이터 없음'}));
+  else fetch('../data/jira.json').then(r => r.json()).then(render).catch(() => render({issues: [], error: t('No data')}));
 })();

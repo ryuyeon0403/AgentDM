@@ -24,19 +24,26 @@ enum Dash {
     let fm = FileManager.default
     try? fm.createDirectory(atPath: DASH_APP_DIR + "/parts", withIntermediateDirectories: true)
     if let src = Bundle.main.resourcePath.map({ $0 + "/dashboard" }), fm.fileExists(atPath: src + "/index.html") {
-      for f in ["index.html", "dash.js", "parts/drawer.css", "parts/drawer.html", "parts/drawer.js"] {
+      for f in ["index.html", "i18n.js", "dash.js", "parts/drawer.css", "parts/drawer.html", "parts/drawer.js"] {
         let dst = DASH_APP_DIR + "/" + f
         try? fm.removeItem(atPath: dst)
         try? fm.copyItem(atPath: src + "/" + f, toPath: dst)
       }
     }
     let c = AppConfig.shared
-    let o: [String: Any] = ["botName": c.botName, "ownerName": c.ownerName, "jiraSite": c.jira.site, "projects": c.jira.projectKeys]
+    let o: [String: Any] = ["botName": c.botName, "ownerName": c.ownerName, "jiraSite": c.jira.site, "projects": c.jira.projectKeys,
+                            "lang": AppLanguage.current, "locale": Locale.current.identifier(.bcp47), "strings": dashboardStrings()]
     if let d = try? JSONSerialization.data(withJSONObject: o, options: [.withoutEscapingSlashes]), let s = String(data: d, encoding: .utf8) {
       try? "window.AGENTDM = \(s);\n".write(toFile: DASH_APP_DIR + "/config.js", atomically: true, encoding: .utf8)
     }
     try? fm.removeItem(atPath: DASH_APP_DIR + "/avatar.png")
     if fm.fileExists(atPath: BotHome.avatarPath) { try? fm.copyItem(atPath: BotHome.avatarPath, toPath: DASH_APP_DIR + "/avatar.png") }
+  }
+
+  /// 웹 화면 번역(영어 원문 → 지금 언어). <언어>.lproj/Dashboard.strings — 영어면 비어 있다.
+  static func dashboardStrings() -> [String: String] {
+    guard let p = Bundle.main.path(forResource: "Dashboard", ofType: "strings", inDirectory: nil, forLocalization: AppLanguage.current) else { return [:] }
+    return NSDictionary(contentsOfFile: p) as? [String: String] ?? [:]
   }
 
   /// 읽기만: 사용자가 직접 만든 파일. 값은 로그·파일에 남기지 않는다.
@@ -107,7 +114,7 @@ enum Dash {
 
   /// 내게 배정된 일감(미완료 전체 + 최근 30일 갱신). 실패하면 throw.
   static func fetchIssues() throws -> (site: String, issues: [[String: Any]]) {
-    guard let c = config() else { throw NSError(domain: "dash", code: 1, userInfo: [NSLocalizedDescriptionKey: "Jira 설정 파일(~/.config/jira-dash/config.json)이 없어요"]) }
+    guard let c = config() else { throw NSError(domain: "dash", code: 1, userInfo: [NSLocalizedDescriptionKey: L("Jira isn’t set up (~/.config/jira-dash/config.json is missing)")]) }
     let auth = "Basic " + Data("\(c.email):\(c.token)".utf8).base64EncodedString()
     // 끝난 상태 이름이 Done 분류가 아닌 곳(완료·취소 등)이 있어, 그 이름들은 최근 90일만(반영완료 기간 보기 30/60/90)
     let closed = "\"완료\", \"반영완료\", \"개발완료\", \"취소\""
@@ -124,13 +131,13 @@ enum Dash {
     var out: [[String: Any]] = [], next: String? = nil
     repeat {
       guard var comp = URLComponents(string: c.base + "/rest/api/3/search/jql"), comp.url != nil else {
-        throw NSError(domain: "dash", code: -2, userInfo: [NSLocalizedDescriptionKey: "Jira 주소 설정이 잘못됐어요 (JIRA_BASE_URL 확인)"])
+        throw NSError(domain: "dash", code: -2, userInfo: [NSLocalizedDescriptionKey: L("The Jira URL looks wrong (check JIRA_BASE_URL)")])
       }
       comp.queryItems = [URLQueryItem(name: "jql", value: jql),
                          URLQueryItem(name: "fields", value: "summary,status,priority,created,updated,reporter,description,comment,attachment,resolutiondate"),
                          URLQueryItem(name: "maxResults", value: "100")] + (next.map { [URLQueryItem(name: "nextPageToken", value: $0)] } ?? [])
       guard let finalURL = comp.url else {
-        throw NSError(domain: "dash", code: -2, userInfo: [NSLocalizedDescriptionKey: "Jira 주소 설정이 잘못됐어요 (JIRA_BASE_URL 확인)"])
+        throw NSError(domain: "dash", code: -2, userInfo: [NSLocalizedDescriptionKey: L("The Jira URL looks wrong (check JIRA_BASE_URL)")])
       }
       var req = URLRequest(url: finalURL, timeoutInterval: 20)
       req.httpMethod = "GET"
@@ -138,7 +145,7 @@ enum Dash {
       let (data, resp) = try syncFetch(req)
       let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
       guard code == 200, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-        throw NSError(domain: "dash", code: code, userInfo: [NSLocalizedDescriptionKey: "Jira 응답 \(code)"])
+        throw NSError(domain: "dash", code: code, userInfo: [NSLocalizedDescriptionKey: L("Jira returned \(code)")])
       }
       for i in o["issues"] as? [[String: Any]] ?? [] {
         let f = i["fields"] as? [String: Any] ?? [:], key = i["key"] as? String ?? ""
@@ -172,7 +179,7 @@ enum Dash {
     var result: (Data?, URLResponse?, Error?) = (nil, nil, nil)
     let sem = DispatchSemaphore(value: 0)
     URLSession.shared.dataTask(with: req) { d, r, e in result = (d, r, e); sem.signal() }.resume()
-    if sem.wait(timeout: .now() + 25) == .timedOut { throw NSError(domain: "dash", code: -1, userInfo: [NSLocalizedDescriptionKey: "Jira 응답 시간 초과"]) }
+    if sem.wait(timeout: .now() + 25) == .timedOut { throw NSError(domain: "dash", code: -1, userInfo: [NSLocalizedDescriptionKey: L("Jira took too long to respond")]) }
     if let e = result.2 { throw e }
     return (result.0 ?? Data(), result.1)
   }
@@ -296,7 +303,7 @@ enum Dash {
       if let a = attRE.firstMatch(in: src, range: NSRange(src.startIndex..., in: src)), let r = Range(a.range(at: 1), in: src) {
         let id = String(src[r]); ids.append(id)
         out += "<img data-att=\"\(id)\"\(pre)\(post)>"
-      } else { out += "<span class=\"img-blocked\">[외부 이미지]</span>" }
+      } else { out += L("<span class=\"img-blocked\">[External image]</span>") }
       last = m.range.location + m.range.length
     }
     out += ns.substring(from: last)
@@ -314,7 +321,7 @@ enum Dash {
 
   /// Drawer 열 때: 본문·댓글 HTML(살균), 이미지 첨부 목록과 비율. 읽기만.
   static func detail(key: String) throws -> [String: Any] {
-    guard validKey(key) else { throw JiraWrite.Failure(message: "잘못된 일감 키") }
+    guard validKey(key) else { throw JiraWrite.Failure(message: L("Invalid issue key")) }
     let r = try JiraWrite.call("GET", "/rest/api/3/issue/\(JiraWrite.enc(key))", query: [URLQueryItem(name: "fields", value: "description,attachment,comment"), URLQueryItem(name: "expand", value: "renderedFields")]) as? [String: Any] ?? [:]
     let rf = r["renderedFields"] as? [String: Any] ?? [:], f = r["fields"] as? [String: Any] ?? [:]
     let desc = sanitize(rf["description"] as? String ?? "")
@@ -373,17 +380,17 @@ enum Dash {
     guard validKey(key), !Chats.exists(Chats.jsonl(key)) else { return }
     if Chats.isArchived(key) { Chats.unarchive(key); return }
     Chats.writeMeta(key, title: title, summary: "", url: url)
-    Chats.append(key, from: "system", text: ["JIRA 일감 \(key)", title, url].filter { !$0.isEmpty }.joined(separator: "\n"))
+    Chats.append(key, from: "system", text: [L("Jira issue \(key)"), title, url].filter { !$0.isEmpty }.joined(separator: "\n"))
   }
 
   /// chat.sh dashboard refresh --file <json>: 스키마 확인 후 그대로 넣는다.
   static func importFile(_ path: String) -> String? {
-    guard let d = FileManager.default.contents(atPath: path), var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return "JSON 을 읽을 수 없어요" }
-    guard let issues = o["issues"] as? [[String: Any]] else { return "issues 배열이 없어요" }
+    guard let d = FileManager.default.contents(atPath: path), var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return L("Couldn’t read the JSON") }
+    guard let issues = o["issues"] as? [[String: Any]] else { return L("There’s no issues array") }
     let ok = ["todo", "progress", "review", "done"]
     for (n, i) in issues.enumerated() {
       guard i["key"] is String, i["title"] is String, let s = i["status"] as? String, ok.contains(s), i["created"] is String, i["updated"] is String else {
-        return "issues[\(n)]: key·title·status(todo|progress|review|done)·created·updated 가 필요해요"
+        return L("issues[\(n)] needs key, title, status (todo|progress|review|done), created and updated")
       }
     }
     o["source"] = "file"; if o["updatedAt"] == nil { o["updatedAt"] = isoOut.string(from: Date()) }
@@ -408,10 +415,10 @@ enum JiraWrite {
   }
 
   static func call(_ method: String, _ path: String, query: [URLQueryItem] = [], body: Any? = nil) throws -> Any? {
-    guard let c = Dash.config() else { throw Failure(message: "Jira 설정 파일(~/.config/jira-dash/config.json)이 없어요") }
-    guard var comp = URLComponents(string: c.base + path) else { throw Failure(message: "Jira 주소 설정이 잘못됐어요 (JIRA_BASE_URL 확인)") }
+    guard let c = Dash.config() else { throw Failure(message: L("Jira isn’t set up (~/.config/jira-dash/config.json is missing)")) }
+    guard var comp = URLComponents(string: c.base + path) else { throw Failure(message: L("The Jira URL looks wrong (check JIRA_BASE_URL)")) }
     if !query.isEmpty { comp.queryItems = query }
-    guard let url = comp.url else { throw Failure(message: "Jira 주소 설정이 잘못됐어요 (JIRA_BASE_URL 확인)") }
+    guard let url = comp.url else { throw Failure(message: L("The Jira URL looks wrong (check JIRA_BASE_URL)")) }
     var r = URLRequest(url: url, timeoutInterval: 20)
     r.httpMethod = method
     r.setValue("Basic " + Data("\(c.email):\(c.token)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
@@ -422,7 +429,7 @@ enum JiraWrite {
     }
     let (d, resp) = try transport(r)
     let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-    guard (200..<300).contains(code) else { throw Failure(message: jiraError(d) ?? "Jira 응답 \(code)") }
+    guard (200..<300).contains(code) else { throw Failure(message: jiraError(d) ?? L("Jira returned \(code)")) }
     return d.isEmpty ? nil : try? JSONSerialization.jsonObject(with: d)
   }
 
@@ -430,13 +437,13 @@ enum JiraWrite {
 
   /// Drawer 의 요청 하나를 처리한다. 반환: 웹뷰로 보낼 결과(JSON 가능 값)
   static func handle(_ o: [String: Any]) throws -> Any {
-    guard let key = o["key"] as? String, validKey(key) else { throw Failure(message: "잘못된 일감 키") }
+    guard let key = o["key"] as? String, validKey(key) else { throw Failure(message: L("Invalid issue key")) }
     let digits = { (v: Any?) -> String? in (v as? String).flatMap { $0.allSatisfy(\.isNumber) && !$0.isEmpty ? $0 : nil } }
     switch o["op"] as? String {
     case "transitions":   // 지금 가능한 전환(필수 입력이 있는 전환은 '지원 안 함' 표시용으로 표시)
       let r = try call("GET", "/rest/api/3/issue/\(enc(key))/transitions", query: [URLQueryItem(name: "expand", value: "transitions.fields")]) as? [String: Any] ?? [:]
       let list = r["transitions"] as? [[String: Any]] ?? []
-      log("상태 메뉴 \(key) 전환 \(list.count)개")
+      log("status menu \(key) transitions=\(list.count)")
       return list.map { t -> [String: Any] in
         let to = t["to"] as? [String: Any] ?? [:], toName = to["name"] as? String ?? ""
         let cat = (to["statusCategory"] as? [String: Any])?["key"] as? String ?? ""
@@ -447,36 +454,36 @@ enum JiraWrite {
                 "required": required, "hasScreen": t["hasScreen"] as? Bool ?? false]
       }
     case "transition":
-      guard let id = digits(o["id"]) else { throw Failure(message: "잘못된 전환") }
+      guard let id = digits(o["id"]) else { throw Failure(message: L("Invalid transition")) }
       _ = try call("POST", "/rest/api/3/issue/\(enc(key))/transitions", body: ["transition": ["id": id]])
       let toName = o["to"] as? String ?? ""
-      log("상태 변경 \(key) \(o["from"] as? String ?? "?")→\(toName)")
+      log("status change \(key) \(o["from"] as? String ?? "?")→\(toName)")
       return ["statusName": toName, "bucket": Dash.bucket(name: toName, category: o["toCat"] as? String ?? "")]
     case "comment":
-      guard let adf = o["adf"] as? [String: Any], adf["type"] as? String == "doc", adf["version"] as? Int == 1, adf["content"] is [Any] else { throw Failure(message: "댓글 형식 오류") }
+      guard let adf = o["adf"] as? [String: Any], adf["type"] as? String == "doc", adf["version"] as? Int == 1, adf["content"] is [Any] else { throw Failure(message: L("The comment is malformed")) }
       let r = try call("POST", "/rest/api/3/issue/\(enc(key))/comment", body: ["body": adf]) as? [String: Any] ?? [:]
       let id = r["id"] as? String ?? ""
-      log("댓글 \(key) \(id)")
+      log("comment \(key) \(id)")
       return ["id": id, "who": Dash.clean((r["author"] as? [String: Any])?["displayName"] as? String ?? ""), "when": String(Dash.jiraDate(r["created"] as? String).prefix(10))]
     case "deleteComment":
-      guard let id = digits(o["id"]) else { throw Failure(message: "잘못된 댓글") }
+      guard let id = digits(o["id"]) else { throw Failure(message: L("Invalid comment")) }
       _ = try call("DELETE", "/rest/api/3/issue/\(enc(key))/comment/\(id)")
-      log("댓글 삭제 \(key) \(id)")
+      log("comment deleted \(key) \(id)")
       return ["id": id]
     case "detail":  // 읽기만
       return try Dash.detail(key: key)
     case "image":   // 원본(10MB 넘거나 실패하면 썸네일) — 로컬 상대 경로만 돌려준다
-      guard let id = digits(o["id"]) else { throw Failure(message: "잘못된 첨부") }
+      guard let id = digits(o["id"]) else { throw Failure(message: L("Invalid attachment")) }
       let mime = o["mime"] as? String ?? "", name = o["name"] as? String ?? "", size = o["size"] as? Int ?? 0
       let p = (size <= Dash.MAX_IMAGE ? Dash.fetchImage(key: key, id: id, mime: mime, name: name, full: true) : nil)
         ?? Dash.fetchImage(key: key, id: id, mime: mime, name: name, full: false)
-      guard let p else { throw Failure(message: "이미지를 받지 못했어요") }
+      guard let p else { throw Failure(message: L("Couldn’t download the image")) }
       return ["id": id, "path": p]
     case "users":   // @멘션 자동완성
       let q = String((o["q"] as? String ?? "").prefix(40))
       let r = try call("GET", "/rest/api/3/user/assignable/search", query: [URLQueryItem(name: "issueKey", value: key), URLQueryItem(name: "query", value: q), URLQueryItem(name: "maxResults", value: "8")]) as? [[String: Any]] ?? []
       return r.compactMap { u in (u["accountId"] as? String).map { ["id": $0, "name": Dash.clean(u["displayName"] as? String ?? "")] } }
-    default: throw Failure(message: "알 수 없는 요청")
+    default: throw Failure(message: L("Unknown request"))
     }
   }
 }
@@ -496,7 +503,7 @@ final class DashboardWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler,
     Dash.installApp()
     if window == nil {
       let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-      w.title = "Jira 대시보드"; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 900, height: 600)
+      w.title = L("Jira Dashboard"); w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 900, height: 600)
       w.appearance = NSAppearance(named: .darkAqua); w.backgroundColor = NSColor(srgbRed: 11 / 255, green: 13 / 255, blue: 16 / 255, alpha: 1)
       w.center(); w.setFrameAutosaveName("AgentDMDashboard"); w.delegate = self
       window = w
@@ -586,13 +593,13 @@ final class DashboardWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler,
           let m = (error as? JiraWrite.Failure)?.message ?? error.localizedDescription
           // 실패도 '상태 변경' 줄과 같은 로그로(op·키·짧은 메시지만 — 토큰·본문은 남기지 않는다)
           let key = o["key"] as? String ?? "?"
-          log("Jira 실패 op=\(o["op"] as? String ?? "?") key=\(validKey(key) ? key : "?") \(String(m.replacingOccurrences(of: "\n", with: " ").prefix(200)))")
+          log("Jira failed op=\(o["op"] as? String ?? "?") key=\(validKey(key) ? key : "?") \(String(m.replacingOccurrences(of: "\n", with: " ").prefix(200)))")
           DispatchQueue.main.async { self.callJS("dashJira", [req, false, m]) }
         }
       }
     case "dashlog":       // 웹뷰 진단(상태 메뉴가 안 열린 이유, JS 오류) — 짧게만
       let key = o["key"] as? String ?? ""
-      log("대시보드 \(validKey(key) ? key + " " : "")\(String((o["msg"] as? String ?? "").replacingOccurrences(of: "\n", with: " ").prefix(300)))")
+      log("dashboard \(validKey(key) ? key + " " : "")\(String((o["msg"] as? String ?? "").replacingOccurrences(of: "\n", with: " ").prefix(300)))")
     case "full":          // 라이트박스: 원본
       guard let key = o["key"] as? String, validKey(key), let id = o["id"] as? String else { return }
       let mime = o["mime"] as? String ?? "", name = o["name"] as? String ?? ""

@@ -3,75 +3,62 @@ import SwiftUI
 import AppKit
 
 enum Soul {
+  /// 호칭을 정하지 않았을 때.
+  static var defaultOwner: String { L("You") }
+
   enum Preset: String, CaseIterable, Identifiable {
     case secretary, friend, reviewer, custom
     var id: String { rawValue }
     var label: String {
       switch self {
-      case .secretary: return "차분한 비서"
-      case .friend: return "밝은 친구"
-      case .reviewer: return "깐깐한 리뷰어"
-      case .custom: return "직접 쓰기"
+      case .secretary: return L("Calm assistant")
+      case .friend: return L("Cheerful friend")
+      case .reviewer: return L("Picky reviewer")
+      case .custom: return L("Write my own")
       }
     }
     var tone: String {
       switch self {
-      case .secretary: return "존댓말. 짧고 정돈된 문장으로 결론부터 말한다."
-      case .friend: return "편한 반말. 밝고 다정하게, 이모지는 가끔만."
-      case .reviewer: return "존댓말. 단호하고 구체적으로, 근거를 붙여 말한다."
+      case .secretary: return L("Polite and composed. Leads with the conclusion, in short, tidy sentences.")
+      case .friend: return L("Casual and warm, like texting a friend. Emoji only now and then.")
+      case .reviewer: return L("Direct and specific. Always explains the reasoning.")
       case .custom: return ""
       }
     }
     var personality: String {
       switch self {
-      case .secretary: return "침착하고 꼼꼼하다. 할 일과 일정을 먼저 챙기고, 다음에 할 일을 제안한다."
-      case .friend: return "긍정적이고 호기심이 많다. 작은 성과도 같이 기뻐하고, 막히면 같이 방법을 찾는다."
-      case .reviewer: return "꼼꼼하고 비판적이다. 빠진 점과 위험부터 짚고, 고칠 방법을 함께 낸다."
+      case .secretary: return L("Calm and thorough. Keeps an eye on tasks and deadlines, and suggests the next step.")
+      case .friend: return L("Upbeat and curious. Celebrates small wins and helps find a way around when things get stuck.")
+      case .reviewer: return L("Careful and critical. Points out gaps and risks first, then offers a fix.")
       case .custom: return ""
       }
     }
     /// 말투 미리보기({owner} 자리에 호칭).
-    func sample(owner: String) -> String {
+    func sample(owner o: String) -> String {
+      let owner = o.isEmpty || o == Soul.defaultOwner ? L("there") : o
       switch self {
-      case .secretary: return "\(owner), 오늘 할 일 세 가지를 정리했어요. 가장 급한 건 오후 3시 회의 자료예요."
-      case .friend: return "\(owner)! 오늘 뭐부터 해 볼까? 어제 하던 거 이어서 같이 하자 😊"
-      case .reviewer: return "\(owner), 이 변경은 두 군데가 걱정돼요. 예외 처리가 빠졌고, 테스트가 실패 경우를 보지 않아요."
-      case .custom: return "(아래에 쓴 말투대로 답해요)"
+      case .secretary: return L("Good morning, \(owner). I’ve lined up three things for today. The most urgent is the deck for your 3 PM meeting.")
+      case .friend: return L("Hey \(owner)! What should we start with today? Let’s pick up where we left off 😊")
+      case .reviewer: return L("Hi \(owner). Two things worry me about this change: errors aren’t handled, and the tests never cover the failure case.")
+      case .custom: return L("(Replies in the tone you describe below)")
       }
     }
   }
 
   struct Draft: Equatable {
     var botName = "Bot"
-    var ownerName = "나"
+    var ownerName = Soul.defaultOwner
     var preset: Preset = .secretary
     var tone = Preset.secretary.tone
     var personality = Preset.secretary.personality
-    var donts = "모르는 것을 아는 척하지 않는다.\n사용자가 허락하지 않은 글을 밖으로 보내거나, 파일·기록을 지우지 않는다.\n비밀번호·토큰 같은 비밀 값을 채팅에 옮겨 적지 않는다."
+    var donts = L("Never pretend to know something you don’t.\nNever send messages outside or delete files or history without permission.\nNever copy secrets such as passwords or tokens into a chat.")
   }
 
   static func render(_ d: Draft) -> String {
     let donts = d.donts.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
       .map { $0.hasPrefix("-") ? $0 : "- " + $0 }.joined(separator: "\n")
-    return """
-    # SOUL
-
-    ## 이름
-    \(d.botName)
-
-    ## 부르는 호칭
-    사용자를 "\(d.ownerName)"(이)라고 부른다.
-
-    ## 말투
-    \(d.tone)
-
-    ## 성격
-    \(d.personality)
-
-    ## 하지 말 것
-    \(donts)
-
-    """
+    return TextResource.render("soul-template", "md", ["botName": d.botName, "ownerName": d.ownerName, "tone": d.tone,
+                                                       "personality": d.personality, "donts": donts])
   }
 
   /// 저장된 SOUL.md 에서 마법사 초안을 되살린다(다시 열 때). 못 읽으면 nil.
@@ -82,15 +69,20 @@ enum Soul {
       if line.hasPrefix("## ") { cur = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces); sections[cur] = ""; continue }
       if !cur.isEmpty { sections[cur, default: ""] += line + "\n" }
     }
-    func v(_ k: String) -> String { (sections[k] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
-    guard !v("이름").isEmpty else { return nil }
-    var d = Draft()
-    d.botName = v("이름")
-    if let r = v("부르는 호칭").range(of: #""([^"]+)""#, options: .regularExpression) {
-      d.ownerName = String(v("부르는 호칭")[r]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+    // 제목은 만들 때의 화면 언어를 따른다 — 언어별 틀의 제목(순서 같음: 이름·호칭·말투·성격·하지 말 것) 중 맞는 것으로 읽는다.
+    let known = TextResource.every("soul-template", "md").map { t in
+      t.components(separatedBy: "\n").filter { $0.hasPrefix("## ") }.map { String($0.dropFirst(3)) }
     }
-    d.tone = v("말투"); d.personality = v("성격")
-    d.donts = v("하지 말 것").components(separatedBy: "\n").map { $0.hasPrefix("- ") ? String($0.dropFirst(2)) : $0 }.joined(separator: "\n")
+    guard let heads = known.first(where: { $0.count == 5 && sections[$0[0]] != nil }) else { return nil }
+    func v(_ i: Int) -> String { (sections[heads[i]] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+    guard !v(0).isEmpty else { return nil }
+    var d = Draft()
+    d.botName = v(0)
+    if let r = v(1).range(of: #""([^"]+)""#, options: .regularExpression) {
+      d.ownerName = String(v(1)[r]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+    }
+    d.tone = v(2); d.personality = v(3)
+    d.donts = v(4).components(separatedBy: "\n").map { $0.hasPrefix("- ") ? String($0.dropFirst(2)) : $0 }.joined(separator: "\n")
     d.preset = Preset.allCases.first { $0 != .custom && $0.tone == d.tone && $0.personality == d.personality } ?? .custom
     return d
   }

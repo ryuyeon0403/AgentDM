@@ -29,6 +29,13 @@ enum Harness {
 
   static func start() {
     guard on else { return }
+    // AGENTDM_DEMO_AVATAR=<기본 그림 id>: 소개 스크린샷용 봇 그림을 데이터 폴더에 만든다.
+    if let id = env["AGENTDM_DEMO_AVATAR"], let a = AvatarPreset.all.first(where: { $0.id == id }) {
+      MainActor.assumeIsolated {
+        if let img = AvatarPreset.render(a), let png = AvatarFile.squarePNG(img) { try? png.write(to: URL(fileURLWithPath: BotHome.avatarPath)) }
+        reloadAvatar()
+      }
+    }
     if env["AGENTDM_DASH_HARNESS"] == "1" { dashStart(); return }
     if atc { atcStart(); return }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -97,7 +104,7 @@ enum Harness {
                 let out = "\(base)-\(i).png"
                 // 앱은 화면을 직접 캡처하지 않는다(화면 기록 권한 팝업 방지). 바깥 셸이 screencapture -l 로 찍게 요청만 남긴다.
                 Harness.requestCapture(w, out)
-                log("harness capture size=\(Int(sizes[i].width))x\(Int(sizes[i].height)) -> \(out) (요청)")
+                log("harness capture size=\(Int(sizes[i].width))x\(Int(sizes[i].height)) -> \(out) (requested)")
                 if i + 1 < sizes.count { shot(i + 1) } else { log("harness capture -> done") }
               }
             }
@@ -111,7 +118,7 @@ enum Harness {
               log("harness col x=\(Int(sv.convert(sv.bounds, to: nil).minX)) doc=\(Int(sv.documentView?.frame.height ?? 0)) y=\(Int(sv.contentView.bounds.origin.y)) vis=\(Int(sv.contentView.bounds.height))")
             }
             Harness.requestCapture(w, capture)
-            log("harness capture -> \(capture) (요청)")
+            log("harness capture -> \(capture) (requested)")
           }
         }
       }
@@ -211,7 +218,7 @@ enum Harness {
   static func churn(_ s: Store, keys: [String], steps: Int) {
     ownerSaysOverride = { k, t, i in _ = Chats.append(k, from: "owner", text: t, images: i) }
     let emojis = EMOJI_GRID
-    let words = ["클로버", "**굵게**", "`code`", "네잎", "봇이에요", "확인했어", "dev 배포", "https://example.com/x", "~/notes/a.md", "좋아"]
+    let words = ["clover", "**bold**", "`code`", "four-leaf", "I’m a bot", "got it", "dev deploy", "https://example.com/x", "~/notes/a.md", "nice"]
     func text(_ i: Int) -> String {
       let lines = 1 + i % 5
       return (0..<lines).map { l in (0..<(3 + (i * 7 + l) % 14)).map { _ in words.randomElement()! }.joined(separator: " ") }
@@ -237,7 +244,7 @@ enum Harness {
       case 2: if let p = parent { s.toggleReaction(key, p.uid, emojis[i % emojis.count]) }
       default:
         working.toggle()
-        Chats.writeStatus(key, working: working, text: "작업 중…", thread: i % 3 == 0 ? parent?.uid : nil)
+        Chats.writeStatus(key, working: working, text: "Working…", thread: i % 3 == 0 ? parent?.uid : nil)
       }
       // 반응이 아주 많은 메시지(한 줄을 넘쳐 줄바꿈되게).
       if i % 9 == 0, let p = msgs.last(where: { $0.from == "bot" }) {
@@ -340,14 +347,14 @@ enum Harness {
     JiraWrite.transport = { req in
       let m = req.httpMethod ?? "GET", path = req.url?.path ?? ""
       let ok = HTTPURLResponse(url: req.url!, statusCode: m == "GET" ? 200 : 204, httpVersion: nil, headerFields: nil)
-      if m != "GET" { log("harness: 기록만(보내지 않음) \(m) \(path) \(String(data: req.httpBody ?? Data(), encoding: .utf8) ?? "")"); return (Data(), ok) }
+      if m != "GET" { log("harness: logged only (not sent) \(m) \(path) \(String(data: req.httpBody ?? Data(), encoding: .utf8) ?? "")"); return (Data(), ok) }
       if path.hasSuffix("/transitions") {
-        let t = [("11", "해야 할 일", "할일", "new"), ("21", "진행 중", "작업 중", "indeterminate"), ("31", "검토 중", "리뷰 요청", "indeterminate"), ("41", "완료", "반영완료", "done")]
+        let t = [("11", "To do", "To Do", "new"), ("21", "In progress", "In Progress", "indeterminate"), ("31", "Reviewing", "In Review", "indeterminate"), ("41", "Done", "Done", "done")]
           .map { ["id": $0.0, "name": $0.1, "to": ["name": $0.2, "statusCategory": ["key": $0.3]], "hasScreen": false, "fields": [:]] as [String: Any] }
         return (try JSONSerialization.data(withJSONObject: ["transitions": t]), ok)
       }
       if path.contains("/issue/") {
-        let body = "<p>하네스 본문</p>" + String(repeating: "<p>줄</p>", count: 60)
+        let body = "<p>Harness description</p>" + String(repeating: "<p>line</p>", count: 60)
         return (try JSONSerialization.data(withJSONObject: ["fields": ["attachment": [], "comment": ["comments": []]], "renderedFields": ["description": body, "comment": ["comments": []]]]), ok)
       }
       return (Data("[]".utf8), ok)
@@ -362,7 +369,7 @@ enum Harness {
       w.orderBack(nil)
       log("harness dash window=\(w.windowNumber) frame=\(NSStringFromRect(w.frame))")
       if let png = env["AGENTDM_CAPTURE"] {
-        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["AGENTDM_CAPTURE_AFTER"] ?? "") ?? 5)) { Harness.requestCapture(w, png); log("harness dash capture -> \(png) (요청)") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["AGENTDM_CAPTURE_AFTER"] ?? "") ?? 5)) { Harness.requestCapture(w, png); log("harness dash capture -> \(png) (requested)") }
       }
     }
   }
@@ -374,8 +381,9 @@ enum Harness {
   static func atcStart() {
     NSApp.setActivationPolicy(.accessory)
     if let ap = env["AGENTDM_APPEARANCE"] { NSApp.appearance = NSAppearance(named: ap == "light" ? .aqua : .darkAqua) }
-    ownerSaysOverride = { k, t, i in _ = Chats.append(k, from: "owner", text: t, images: i); log("harness atc send(기록만) key=\(k) text=\(t)") }
+    ownerSaysOverride = { k, t, i in _ = Chats.append(k, from: "owner", text: t, images: i); log("harness atc send (logged only) key=\(k) text=\(t)") }
     let s = App.shared.store
+    s.multiColumn = false   // 앞선 시험이 남긴 여러 열 설정에 흔들리지 않게
     let key = env["AGENTDM_ATC_KEY"] ?? s.tickets.first?.key
     App.shared.showWindow(key)
     guard let w = App.shared.window else { return }
@@ -393,7 +401,7 @@ enum Harness {
       // AGENTDM_ATC_TYPE=<글>: 입력칸에 글을 프로세스 안에서 넣는다(실제 키보드 아님) · AGENTDM_CAPTURE=<png> 면 2초 뒤 캡처 요청.
       if let t = env["AGENTDM_ATC_TYPE"], let tv = tvs.first { tv.insertText(t, replacementRange: tv.selectedRange()) }
       if let png = env["AGENTDM_CAPTURE"] {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { Harness.requestCapture(w, png); log("harness atc capture -> \(png) (요청)") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { Harness.requestCapture(w, png); log("harness atc capture -> \(png) (requested)") }
       }
     }
     if let cmd = env["AGENTDM_MSGDEL_CMD"] { msgdelStart(cmdFile: cmd) }
@@ -427,7 +435,7 @@ enum Harness {
       var v = frameView.hitTest(p)
       var menu: NSMenu?
       while let cur = v, menu == nil { menu = cur.menu(for: ev); v = cur.superview }
-      guard let menu else { log("harness msgdel menu at \(x),\(y): 메뉴 없음 view=\(String(describing: frameView.hitTest(p).map { type(of: $0) }))"); return }
+      guard let menu else { log("harness msgdel menu at \(x),\(y): no menu view=\(String(describing: frameView.hitTest(p).map { type(of: $0) }))"); return }
       menu.update()
       let titles = menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
       log("harness msgdel menu at \(x),\(y) items=\(titles)")
@@ -435,7 +443,7 @@ enum Harness {
         if let i = menu.items.firstIndex(where: { $0.title == parts[3] }) {
           menu.performActionForItem(at: i)
           log("harness msgdel menu pressed \(parts[3])")
-        } else { log("harness msgdel menu 항목 없음: \(parts[3])") }
+        } else { log("harness msgdel menu item not found: \(parts[3])") }
       }
     case "esc":
       if let ev = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -444,7 +452,7 @@ enum Harness {
         NSApp.sendEvent(ev)
         log("harness msgdel esc sent")
       }
-    default: log("harness msgdel 모르는 명령: \(line)")
+    default: log("harness msgdel unknown command: \(line)")
     }
   }
 
@@ -458,7 +466,7 @@ enum Harness {
 
   /// 입력기 없이 marked text 를 흉내 낸다(setMarkedText = 조합 중 글자). 실제 한글 입력기와 똑같지는 않다.
   static func atcSelfTest(_ tv: ChatTextView) {
-    guard let co = tv.delegate as? ChatInput.Coordinator else { log("selftest: coordinator 없음"); return }
+    guard let co = tv.delegate as? ChatInput.Coordinator else { log("selftest: no coordinator"); return }
     let at = co.at
     var results: [String] = []
     func check(_ name: String, _ ok: Bool, _ detail: String = "") { results.append("\(ok ? "PASS" : "FAIL") \(name) \(detail)"); log("selftest \(ok ? "PASS" : "FAIL") \(name) \(detail)") }

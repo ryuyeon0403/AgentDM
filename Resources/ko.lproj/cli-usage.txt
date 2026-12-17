@@ -1,0 +1,29 @@
+사용법:
+  chat.sh post <KEY> "<text>" [--image <path>]... [--thread <부모 id>]   봇 글(이미지 여러 장 가능, 글 없이 이미지만도)을 올린다 (창을 안 보고 있으면 알림).
+                                  새 메시지 id 를 출력한다. --thread: 그 메시지의 스레드 답글로(오너 답글 알림에 부모 id 가 온다)
+  chat.sh react <KEY> <메시지 id> <이모지> [--remove]   봇 이름으로 이모지 반응을 단다(--remove 로 뗀다). 알림·깨우기 없음
+  chat.sh ids <KEY> [<개수>]       최근 메시지 id · 보낸 이 · 첫 줄(기본 10개, 스레드 답글은 ↳ 로)
+  chat.sh post <KEY> "<설명>" --diff <repo> <commit> [-- <파일>...]   코드 변경을 diff 로 (VS Code 처럼 보임, -- 뒤는 끝까지 파일)
+  chat.sh post <KEY> "<설명>" --diff-file <patch|->                    미커밋 변경 등 patch 파일로 (git diff > x.patch)
+  chat.sh open <KEY>              그 티켓 대화창을 연다
+  chat.sh archive <KEY> [--reason "운영 반영"]   목록에서 정리(chats/archive/ 로 보관, 새 메시지가 오면 자동으로 다시 나타남)
+  chat.sh unarchive <KEY>         정리한 채팅을 목록으로 되돌린다
+  chat.sh list [--archived]       KEY · 제목 · 마지막 시각 · 상태
+  chat.sh dashboard open          Jira 대시보드 창 (⌘D)
+  chat.sh dashboard refresh [--file <json>]   Jira(읽기 전용)에서 다시 불러오기 · 또는 봇이 만든 JSON 넣기
+  chat.sh deploy-refresh [--fetch]  일감 배포 단계(dev/fin/master) 바로 다시 계산 → 목록 배지 갱신 (--fetch: 먼저 git fetch origin)
+  chat.sh workers [list]          지금 일하는 워커(수동 표시)
+  chat.sh workers set "<제목>"     워커 작업 중 표시를 직접 켠다(감지 실패 대비, 3시간 뒤 자동 해제)
+  chat.sh workers clear ["<제목>"] 직접 켠 표시를 끈다(제목 없으면 전부)
+  chat.sh status <KEY> working "<문구>" [--anim alternate|random|swim|dance|draw]   봇이 일하는 중(날기·춤·그리기 봇 그림 + 문구, 기본 alternate: 직전과 다르게 + 20초마다 번갈아, 30분 지나면 자동 해제)
+  chat.sh status <KEY> idle               진행 표시 끄기 (post 하면 자동으로 꺼짐)
+  chat.sh send <KEY> "<text>" [--image <path>]...   오너 이름으로 봇에게 보낸다 (창 입력칸과 같음)
+  chat.sh new <KEY> "<제목>" ["<요약>"] ["<url>"] [--parent <부모KEY>]   새 일감 대화를 열고 봇에게 설명을 부탁한다
+                                  (--parent: 왼쪽 목록에서 그 채팅 아래에 묶어 보인다. 이미 있는 대화면 부모만 바꾼다)
+  chat.sh parent <KEY> <부모KEY>   채팅을 다른 채팅 아래로 묶는다(트리) · chat.sh parent <KEY> --clear 로 풀기
+  chat.sh rename <옛KEY> <새KEY> ["<제목>"] ["<url>"]   채팅 KEY 를 바꾼다(빈 CHAT-… 채팅을 Jira 번호로 이어 가기 등).
+                                  대화·첨부·진행 표시·자식 채팅의 parent 를 함께 옮긴다. 새KEY 채팅이 이미 있으면 에러
+  chat.sh delete <KEY>            채팅 삭제(영구 삭제 아님: chats/trash/<KEY>-<시각>/ 로 옮김, 자식 채팅의 parent 는 풀림)
+  chat.sh delete-msg <KEY> <메시지 id>...   메시지만 삭제(스레드 답글·반응도 함께). 지운 줄은 chats/trash/<KEY>-messages.jsonl 에
+                                  원문 그대로(deletedAt 추가) 남는다. id 는 chat.sh ids 로
+  chat.sh notify "<제목>" "<내용>" ["<url>"]        일반 알림만
