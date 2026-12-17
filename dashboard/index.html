@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Jira 대시보드</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 시안 F (목업) · 방향 ① Graphite & Amber
+     근거: _workspace/03_design-cinematic.md · 03_design-product.md · 03_design-3dweb.md
+     - 3D 는 히어로 한 곳(할일 서리 유리 슬랩), 빛나는 것은 할일 슬랩 가장자리(앰버) 하나뿐
+     - 본문은 2D(Linear 식), 유리는 Drawer 하나, 상태는 색 대신 회색 단계 + 아이콘
+     URL: ?t=<초> 시간 고정 한 장면(캡처) · ?shot=2 Drawer 열림 -->
+<link rel="stylesheet" href="parts/drawer.css">
+<style>
+/* 오프라인: 폰트는 앱 안에 */
+.upd{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t3)}
+.upd button{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t2);transition:background 120ms}
+.upd button:hover{background:var(--s3)}
+.upd button.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.upd .warn{color:var(--danger);font-size:12px;cursor:help}
+.card .sn{color:var(--t3)}
+.empty{color:var(--t3);font-size:13px;padding:10px 2px}.rows .empty{display:flex;align-items:center;padding:0 14px}
+:root{
+  --bg:#0B0D10; --s1:#12161B; --s2:#181D24; --s3:#1F242C; --line:rgba(255,255,255,.06);
+  --t1:#EDEDEF; --t2:#A1A1A9; --t3:#6E6E76; --amber:#F2A93B; --danger:#FF5A4E;
+  --mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Apple Color Emoji",system-ui,sans-serif;   /* Pretendard 에 없는 글자는 시스템 폰트로 */
+  --ease:cubic-bezier(.32,.72,0,1);
+  --dw-w:560px; --dw-top:44px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--sans);font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* 상단 바 */
+.top{position:sticky;top:0;z-index:20;height:44px;display:flex;align-items:center;gap:10px;padding:0 20px;background:rgba(11,13,16,.88);border-bottom:1px solid var(--line)}
+.top img{width:22px;height:22px;border-radius:50%}
+.top .name{font-size:13px;font-weight:600}.top .name span{color:var(--t3);font-weight:400;margin:0 6px}
+.top .sp{flex:1}
+.top .live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
+.top .live i{width:6px;height:6px;border-radius:50%;background:var(--t2)}
+.top .clock{font-size:12px;color:var(--t2)}
+/* 히어로: 평평한 2D(3D 없음) — 배경은 아주 은은한 정적 그라데이션만 */
+.hero{border-bottom:1px solid var(--line);background:radial-gradient(1200px 360px at 30% 0%,rgba(242,169,59,.045),transparent 70%),var(--bg)}
+.hero .in{max-width:1120px;margin:0 auto;padding:36px 24px 34px;display:grid;grid-template-columns:240px 1fr;gap:32px;align-items:center}
+.spot{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.spot .card{padding:18px 20px 18px 22px;background:var(--s2)}
+.spot .card::before{top:14px;bottom:14px}
+.spot .card .k{font-size:13px}
+.spot .card .t{font-size:18px;line-height:26px;font-weight:600;margin:8px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:52px}
+.card .m>span{white-space:nowrap}.spot .card .m{flex-wrap:wrap;row-gap:4px}
+.spot .more{display:flex;align-items:center;justify-content:center;color:var(--t2);font-size:13px;background:transparent;border:1px dashed rgba(255,255,255,.1);border-radius:8px;cursor:pointer}
+.spot .more:hover{background:var(--s1)}
+.spot .none{grid-column:1/-1;color:var(--t2);font-size:14px;padding:24px 0}
+/* 프로젝트 선택 */
+.proj{display:flex;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:2px;margin-left:12px}
+.proj button{all:unset;cursor:pointer;font-size:12px;line-height:16px;padding:4px 10px;border-radius:6px;color:var(--t2);display:flex;gap:6px;transition:background 120ms,color 120ms}
+.proj button:hover{color:var(--t1)}
+.proj button.on{background:var(--s3);color:var(--t1)}
+.proj button i{font-style:normal;font-family:var(--mono);color:var(--t3);font-size:11px}
+.proj button.on i{color:var(--amber)}
+details.oldbox{margin-top:12px}
+details.oldbox summary{list-style:none;cursor:pointer;font-size:13px;color:var(--t2);display:flex;gap:8px;align-items:center;padding:6px 0}
+details.oldbox summary::-webkit-details-marker{display:none}
+details.oldbox[open] .chev{transform:rotate(90deg)}
+details.oldbox .rows{margin-top:6px}
+.lead .lbl{font-size:13px;font-weight:600;color:var(--t2)}
+.lead .num{font-family:var(--mono);font-size:88px;line-height:1;font-weight:500;color:var(--amber);margin:8px 0 10px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lead .sub{font-size:13px;color:var(--t2)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin:0 6px 1px 0;vertical-align:middle}
+.old{color:var(--danger)}
+/* 본문(2D) */
+main{max-width:1120px;margin:0 auto;padding:28px 24px 40px}
+.sect{margin-bottom:32px}
+.sh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--t2);margin-bottom:12px}
+.sh .n{font-family:var(--mono);font-weight:400;color:var(--t3)}
+.sh svg{color:var(--t3)}
+.todo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{position:relative;background:var(--s1);border-radius:8px;padding:14px 16px 14px 18px;cursor:pointer;transition:background 140ms;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.card::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;border-radius:2px;background:var(--amber)}
+.card:hover{background:var(--s2)}.spot .card:hover{background:var(--s3)}
+.card .k{font-family:var(--mono);font-size:12px;color:var(--amber)}
+.card .t{font-size:15px;line-height:22px;font-weight:500;margin:6px 0 10px}
+.card .m{font-size:12px;line-height:16px;color:var(--t2);display:flex;gap:10px;align-items:center}
+.tag{font-size:11px;color:var(--t3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:0 6px;line-height:16px}
+.rows{background:var(--s1);border-radius:8px;overflow:hidden}
+.r{display:grid;grid-template-columns:20px 120px 1fr auto auto;gap:12px;align-items:center;height:36px;padding:0 14px;cursor:pointer;border-top:1px solid var(--line);transition:background 120ms}
+.r:first-child{border-top:0}.r:hover{background:var(--s2)}
+.r svg{color:var(--t2)}.r .k{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.r .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .m{font-size:12px;color:var(--t3);font-family:var(--mono)}
+.dep{font-family:var(--mono);font-size:11px;color:var(--t2);background:var(--s3);border-radius:6px;padding:0 6px;line-height:18px}
+details.done summary{list-style:none;cursor:pointer}
+details.done summary::-webkit-details-marker{display:none}
+details.done .r{height:32px;color:var(--t3)}details.done .r .t{color:var(--t3)}details.done .r svg{color:var(--t3)}
+details.done[open] .chev{transform:rotate(90deg)}.chev{transition:transform 140ms}
+/* 반영완료 기간 */
+.period{display:inline-flex;gap:2px;margin-left:auto;background:var(--s1);border:1px solid var(--line);border-radius:7px;padding:2px}
+.period button{all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;line-height:14px;padding:3px 9px;border-radius:5px;color:var(--t3);transition:background 120ms,color 120ms}
+.period button:hover{color:var(--t1)}.period button.on{background:var(--s3);color:var(--t1)}
+.grp{font-size:12px;color:var(--t3);margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.grp::after{content:"";flex:1;height:1px;background:var(--line)}.grp b{font-weight:500;color:var(--t2)}.grp .mono{font-size:11px}
+details.done .grp:first-child{margin-top:4px}
+/* Drawer 첨부 이미지: 2열 그리드 · 스켈레톤 · 실패 시 파일명 */
+#dAtt.imgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dAtt.imgs .im{width:auto;height:auto;padding:0;border-style:solid;position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--s3);cursor:zoom-in;border:1px solid rgba(255,255,255,.06)}
+#dAtt.imgs .im img{width:100%;height:100%;object-fit:cover;display:block}
+#dAtt.imgs .im.sk{cursor:default;background:linear-gradient(90deg,var(--s3) 0%,#262c35 50%,var(--s3) 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
+#dAtt.imgs .im.fail{display:flex;align-items:center;justify-content:center;padding:8px;font-size:11px;color:var(--t3);text-align:center;word-break:break-all;cursor:default}
+#dAtt.imgs .im .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:11px;color:#EDEDEF;background:linear-gradient(transparent,rgba(0,0,0,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dAtt .files{grid-column:1/-1;font-size:12px;color:var(--t3);margin-top:2px}
+/* Drawer 쓰기: 상태 전환 메뉴 · 댓글 입력 · 되돌리기 */
+.dwtoast[hidden],.trmenu[hidden],.mention[hidden],.cmtbox[hidden],#oldBox[hidden]{display:none!important}
+#drawer .hd{position:relative;z-index:6}   /* 상태 메뉴(.trmenu)가 아래 스크롤 영역(.bd) 위에 오도록 */
+#drawer .bd{position:relative;z-index:0}
+.dw-stat[role=button]{cursor:pointer;transition:background 120ms}
+/* 배지 안(아이콘·글자)은 클릭 대상에서 뺀다: 누르는 사이 Drawer.open 이 배지 안을 다시 그리면 WebKit 은 click 을 버린다(크롬은 안 버림) — 대상은 늘 #dStat 자체 */
+.dw-stat[role=button] *{pointer-events:none}
+/* Jira 상태 이름 배지(#dEx, 예: '리뷰 요청')도 눌러서 상태 메뉴를 연다 — 상태 배지와 글자가 같아 이쪽을 누르는 일이 잦다 */
+.dw-ex.is-status{cursor:pointer}.dw-ex.is-status:hover{background:#262c35}
+.dw-stat[role=button]:hover,.dw-stat[aria-expanded=true]{background:#262c35}
+.dw-stat[role=button]::after{content:"";width:0;height:0;border:3.5px solid transparent;border-top-color:currentColor;margin:3px 0 0 2px;opacity:.7}
+.trmenu{position:absolute;left:22px;top:100%;margin-top:-10px;z-index:5;width:340px;background:#1F242C;border:1px solid rgba(255,255,255,.08);border-radius:10px;box-shadow:0 18px 48px -12px rgba(0,0,0,.7);padding:6px;font-size:13px}
+.trmenu .it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--t1)}
+.trmenu .it:hover{background:#262c35}
+.trmenu .it .to{margin-left:auto;font-size:12px;color:var(--t3)}
+.trmenu .it.dis{cursor:default;color:var(--t3)}.trmenu .it.dis:hover{background:none}
+.trmenu .note{font-size:11.5px;color:var(--t3);padding:0 10px 8px}.trmenu .note a{color:var(--t2)}
+.trmenu .msg{padding:10px;color:var(--t2)}.trmenu .err{padding:10px;color:var(--danger);line-height:18px}
+.trmenu .ask{padding:10px;line-height:20px}.trmenu .ask b{font-weight:600}
+.trmenu .btns{display:flex;gap:6px;justify-content:flex-end;padding:4px 6px 6px}
+.trmenu button,.cmt-act button,.dwtoast button{all:unset;cursor:pointer;font-size:12.5px;padding:6px 12px;border-radius:7px;background:#262c35;color:var(--t1);transition:background 120ms}
+.trmenu button.pri,.cmt-act button{background:var(--t1);color:#0B0D10}
+.trmenu button:hover{background:#2e3540}.trmenu button.pri:hover,.cmt-act button:hover{background:#fff}
+.cmt-act button[disabled]{opacity:.35;cursor:default;background:var(--t1)}
+.cmtbox{position:relative;margin-top:8px}
+.cmtbox textarea{width:100%;min-height:72px;max-height:220px;resize:vertical;background:#12161B;border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--t1);font:13px/20px var(--sans);padding:10px 12px;outline:none}
+.cmtbox textarea:focus{border-color:rgba(242,169,59,.55)}
+.cmt-act{display:flex;align-items:center;gap:8px;margin-top:6px}.cmt-act .hint{flex:1;font-size:11.5px;color:var(--t3)}.cmt-act .hint.err{color:var(--danger)}
+.mention{position:absolute;left:8px;right:8px;top:calc(100% - 34px);z-index:5;background:#1F242C;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:4px;box-shadow:0 12px 32px -8px rgba(0,0,0,.6)}
+.mention .u{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}.mention .u.on,.mention .u:hover{background:#262c35}.mention .msg{padding:7px 10px;font-size:12px;color:var(--t3)}
+.cmt.new{box-shadow:inset 2px 0 0 #F2A93B}
+.dwtoast{position:absolute;left:22px;right:22px;bottom:72px;z-index:6;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;background:#262c35;font-size:13px;box-shadow:0 12px 32px -8px rgba(0,0,0,.6)}
+.dwtoast span{flex:1}.dwtoast .mono{color:var(--t3);font-size:11.5px}
+/* Drawer 본문(Jira 원문 렌더) · 인라인 원본 이미지 · 폭 조절 */
+#dBodyBox[hidden],#dSumBox[hidden],#dAttBox[hidden]{display:none!important}
+.dw-resize{position:absolute;left:-4px;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:9}
+.dw-resize::after{content:"";position:absolute;left:4px;top:50%;width:1px;height:48px;margin-top:-24px;background:rgba(255,255,255,.0);transition:background 120ms}
+.dw-resize:hover::after,body.dw-resizing .dw-resize::after{background:rgba(242,169,59,.7)}
+body.dw-resizing #drawer,body.dw-resizing .hero,body.dw-resizing main{transition:none!important}
+body.dw-resizing{cursor:ew-resize;user-select:none}
+.rich{font-size:13.5px;line-height:22px;color:var(--t1);word-break:break-word}
+.rich p{margin:0 0 10px}.rich h1,.rich h2,.rich h3,.rich h4{font-size:14.5px;font-weight:600;margin:16px 0 8px}
+.rich ul,.rich ol{margin:0 0 10px;padding-left:20px}.rich li{margin:2px 0}
+.rich a{color:#F2C27B;text-decoration:none;border-bottom:1px solid rgba(242,169,59,.35)}
+.rich code,.rich tt{font-family:var(--mono);font-size:12px;background:#12161B;border-radius:4px;padding:1px 4px}
+.rich pre{font-family:var(--mono);font-size:12px;line-height:18px;background:#12161B;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:10px 12px;overflow:auto;white-space:pre}
+.rich table{border-collapse:collapse;margin:8px 0;font-size:12.5px;display:block;overflow-x:auto}
+.rich th,.rich td{border:1px solid rgba(255,255,255,.1);padding:5px 8px;text-align:left;vertical-align:top}.rich th{background:#181D24;font-weight:600}
+.rich blockquote,.rich .panel,.rich .panelContent{border-left:3px solid rgba(255,255,255,.15);background:#151a20;border-radius:6px;padding:8px 12px;margin:8px 0}
+.rich hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:12px 0}
+.rich .image-wrap{display:block}
+.rich img,.imgs-full img{display:block;max-width:100%;height:auto;border-radius:8px;margin:8px 0;cursor:zoom-in;background:#1F242C}
+.rich img.sk,.imgs-full img.sk{background:linear-gradient(90deg,#1F242C 0%,#262c35 50%,#1F242C 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite;cursor:default}
+.rich .img-fail,.rich .img-blocked{display:inline-block;font-size:12px;color:var(--t3);border:1px dashed rgba(255,255,255,.12);border-radius:6px;padding:4px 8px;margin:4px 0}
+.imgs-full{margin-top:6px}.imgs-full figure{margin:0 0 14px}.imgs-full figcaption{font-size:11.5px;color:var(--t3);font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.chips span{font-size:12px;color:var(--t2);background:#1F242C;border-radius:6px;padding:4px 8px}
+#dCmt .cmt .rich{font-size:13px;line-height:20px}#dCmt .cmt .rich p:last-child{margin-bottom:0}
+.dw-loading{font-size:12px;color:var(--t3);padding:6px 0}
+.morecmt{all:unset;cursor:pointer;display:block;width:100%;text-align:center;font-size:12.5px;color:var(--t2);background:#181D24;border-radius:8px;padding:8px 0;margin-bottom:8px}.morecmt:hover{color:var(--t1)}
+#drawer *{text-overflow:clip!important;-webkit-line-clamp:unset!important}
+/* 라이트박스 */
+#lb{position:fixed;inset:0;z-index:60;background:rgba(5,6,8,.86);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#lb.open{display:flex}
+#lb img{max-width:min(92vw,1600px);max-height:80vh;border-radius:8px;box-shadow:0 24px 64px -16px rgba(0,0,0,.7);background:var(--s2)}
+#lb .cap{font-size:12px;color:var(--t2);font-family:var(--mono)}
+#lb button{all:unset;position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:var(--t1);background:rgba(255,255,255,.06);cursor:pointer;font-size:18px}
+#lb button:hover{background:rgba(255,255,255,.12)}#lb .prev{left:24px}#lb .next{right:24px}#lb .x{top:28px;right:24px;transform:none;width:36px;height:36px}
+#lb .ld{font-size:12px;color:var(--t3)}
+/* 배포 흐름 */
+.flow{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--s1);border-radius:8px}
+.flow .st{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--t2)}
+.flow .st b{font-weight:500;color:var(--t1)}
+.flow .ln{flex:1;height:1px;background:var(--line);position:relative}
+.flow .ln::after{content:"";position:absolute;right:-2px;top:-3px;border:3.5px solid transparent;border-left-color:rgba(255,255,255,.18)}
+/* Drawer 열림: 본문·히어로 살짝 어둡고 흐리게 */
+.hero,main{transition:padding-right 280ms var(--ease)}
+/* Drawer 가 열려도 본문은 그대로 또렷하게 — 창이 넓으면 Drawer 폭만큼 비켜서 나란히, 좁으면 겹치기만 */
+@media (min-width:1100px){body.dopen .hero,body.dopen main{padding-right:calc(var(--dw-w) + 36px)}}
+/* 선택된 카드·행 */
+.card.sel,.spot .card.sel{background:rgba(242,169,59,.09);box-shadow:inset 0 0 0 1px rgba(242,169,59,.6)}
+.r.sel{background:rgba(242,169,59,.09);box-shadow:inset 2px 0 0 #F2A93B}
+.noanim *,.noanim *::before{transition:none!important}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0ms!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="avatar.png" alt="">
+  <div class="name"><span id="botName">Bot</span><span>·</span>Jira</div>
+  <div class="proj" id="proj" role="tablist" aria-label="프로젝트"></div>
+  <div class="sp"></div>
+  <div class="upd"><span class="warn" id="warn" hidden>● 갱신 실패 — 이전 데이터</span><span id="src"></span><span class="mono" id="upd"></span>
+    <button id="refresh" title="새로고침"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M11.5 7A4.5 4.5 0 1 1 9.9 3.6M11.5 1.8v2.6H8.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="in">
+    <div class="lead">
+      <div class="lbl">지금 확인할 일</div>
+      <div class="num" id="todoN"></div>
+      <div class="sub" id="todoSub"></div>
+    </div>
+    <div class="spot" id="spot"></div>
+  </div>
+</section>
+
+<main id="main">
+  <section class="sect" id="todoSect">
+    <div class="sh"><span id="iTodo"></span>할 일 <span class="n" id="nTodo"></span></div>
+    <div class="todo-grid" id="todoGrid"></div>
+    <details class="oldbox" id="oldBox" hidden><summary><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>오래된 할일 <span class="mono" id="nOld"></span> <span style="color:var(--t3)">· 1년 넘게 그대로</span></summary><div class="rows" id="oldRows"></div></details>
+  </section>
+  <section class="sect">
+    <div class="sh"><span id="iProg"></span>작업 중 <span class="n" id="nProg"></span></div>
+    <div class="rows" id="progRows"></div>
+  </section>
+  <section class="sect">
+    <div class="sh"><span id="iRev"></span>리뷰 요청 <span class="n" id="nRev"></span></div>
+    <div class="rows" id="revRows"></div>
+  </section>
+  <section class="sect">
+    <details class="done" id="doneBox">
+      <summary class="sh"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 2l3.5 3L3 8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span id="iDone"></span>반영완료 <span class="n" id="nDone"></span>
+        <span class="period" id="period" role="tablist" aria-label="기간"><button data-days="30">30일</button><button data-days="60">60일</button><button data-days="90">90일</button></span></summary>
+      <div id="doneRows"></div>
+    </details>
+  </section>
+  <section class="sect">
+    <div class="sh">배포 흐름</div>
+    <div class="flow">
+      <div class="st">develop <b id="dDev">–</b></div><div class="ln"></div>
+      <div class="st">final <b id="dFin">–</b></div><div class="ln"></div>
+      <div class="st">master <b id="dMas">–</b></div>
+    </div>
+  </section>
+</main>
+
+<!-- 상세 Drawer 마크업 (재사용용, v2) — drawer.css · drawer.js 와 함께 -->
+<aside id="drawer" aria-hidden="true" role="dialog" aria-label="일감 상세">
+  <div class="dw-resize" id="dwResize" title="드래그해서 폭 조절" aria-hidden="true"></div>
+  <button class="x" id="close" title="닫기 (Esc)" aria-label="닫기">✕</button>
+  <div class="hd">
+    <div id="dKey" class="dw-key"></div>
+    <div id="dTitle" class="dw-title"></div>
+    <div class="dw-badges"><span class="badge2 dw-stat" id="dStat" role="button" tabindex="0" title="상태 바꾸기"></span><span class="badge2" id="dPrio"></span><span class="badge2 dw-ex" id="dEx">예시</span></div>
+    <div class="trmenu" id="trMenu" hidden></div>
+  </div>
+  <div class="bd">
+    <div class="row"><span>담당 / 보고자</span><span id="dPeople"></span></div>
+    <div class="row"><span>생성 / 업데이트</span><span id="dDate" class="dw-mono"></span></div>
+    <div class="sec">배포 단계</div>
+    <div class="chk"><div id="p0">develop</div><div id="p1">final</div><div id="p2">master</div></div>
+    <div id="dSumBox"><div class="sec">설명 요약</div>
+    <div class="asis"><b>AS-IS</b><span id="dAs"></span><b>TO-BE</b><span id="dTo"></span></div></div>
+    <div id="dBodyBox" hidden><div class="sec">설명</div><div id="dBody" class="rich"></div>
+      <div id="dImgs" class="imgs-full"></div><div id="dFiles" class="chips"></div></div>
+    <div id="dAttBox"><div class="sec">첨부</div><div class="thumbs" id="dAtt"></div></div>
+    <div class="sec">최근 댓글</div><div id="dCmt"></div>
+    <div id="cmtBox" class="cmtbox" hidden>
+      <textarea id="cmtIn" rows="3" placeholder="댓글 쓰기 — @ 로 멘션 · **굵게** · ⌘Enter 보내기"></textarea>
+      <div class="mention" id="mention" hidden></div>
+      <div class="cmt-act"><span class="hint" id="cmtHint"></span><button id="cmtSend" disabled>보내기</button></div>
+    </div>
+  </div>
+  <div class="dwtoast" id="dwToast" hidden></div>
+  <div class="acts"><a id="dJira" class="pri" href="#" target="_blank">Jira 열기 ↗</a><a id="dChat" href="#">채팅 열기</a></div>
+</aside>
+
+<div id="lb" data-opens-drawer role="dialog" aria-label="이미지 크게 보기"><button class="x" aria-label="닫기">✕</button><button class="prev" aria-label="이전">←</button><img alt=""><div class="cap"></div><div class="ld" hidden>원본 받는 중…</div><button class="next" aria-label="다음">→</button></div>
+<script src="config.js"></script>
+<script>document.getElementById("botName").textContent = (window.BOTCHAT && window.BOTCHAT.botName) || "Bot";</script>
+<script src="parts/drawer.js"></script>
+
+<script src="dash.js"></script>
+</body>
+</html>

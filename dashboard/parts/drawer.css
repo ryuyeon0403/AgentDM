@@ -1,0 +1,54 @@
+/* 상세 Drawer (재사용용, v2). 색·폭은 변수로 — 호스트가 :root 에서 바꾼다. */
+:root{
+  --dw-w:480px; --dw-top:56px; --dw-gap:12px; --dw-radius:12px;
+  --dw-bg:rgba(24,29,36,.78); --dw-bg-solid:#181D24; --dw-face:#1F242C;
+  --dw-line:rgba(255,255,255,.06); --dw-edge:rgba(255,255,255,.16);
+  --dw-text:#EDEDEF; --dw-text2:#A1A1A9; --dw-text3:#6E6E76;
+  --dw-accent:#F2A93B; --dw-danger:#FF5A4E;
+  --dw-ease:cubic-bezier(.32,.72,0,1); --dw-dur:280ms;
+  --dw-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;
+}
+#drawer{position:fixed;top:calc(var(--dw-top) + var(--dw-gap));right:var(--dw-gap);bottom:var(--dw-gap);width:var(--dw-w);z-index:30;
+  transform:translateX(calc(100% + 24px));transition:transform var(--dw-dur) var(--dw-ease);
+  background:var(--dw-bg);border:1px solid var(--dw-line);border-radius:var(--dw-radius);
+  backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 64px -16px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:var(--dw-text)}
+/* 왼쪽 가장자리의 아주 얇은 빛 한 줄 */
+#drawer::before{content:"";position:absolute;left:0;top:12%;bottom:12%;width:1px;background:linear-gradient(180deg,transparent,var(--dw-edge),transparent)}
+#drawer.open{transform:none}
+#drawer .hd{padding:20px 22px 16px;border-bottom:1px solid var(--dw-line)}
+#drawer .bd{padding:6px 22px 20px;overflow-y:auto;flex:1}
+#drawer .x{all:unset;position:absolute;z-index:10;right:10px;top:10px;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dw-text2);font-size:14px;transition:background 120ms}
+#drawer .x:hover{background:rgba(255,255,255,.06)}
+#drawer .x:focus-visible{outline:2px solid rgba(242,169,59,.6);outline-offset:-2px}
+.dw-key{font-family:var(--dw-mono);font-size:14px;font-weight:500;color:var(--dw-text2);letter-spacing:.01em}
+#drawer.is-todo .dw-key{color:var(--dw-accent)}
+.dw-title{font-size:18px;line-height:26px;font-weight:600;margin:6px 0 12px;padding-right:24px}
+.dw-badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge2{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;padding:3px 8px;border-radius:6px;background:var(--dw-face);color:var(--dw-text2)}
+#drawer.is-todo .dw-stat{color:var(--dw-accent)}
+.dw-ex{color:var(--dw-text3)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--dw-line);font-size:13px;color:var(--dw-text2)}
+.row>span:last-child{color:var(--dw-text)}
+.dw-mono{font-family:var(--dw-mono);font-size:12px;font-variant-numeric:tabular-nums}
+.dw-old{color:var(--dw-danger)}
+.sec{font-size:13px;font-weight:600;color:var(--dw-text2);margin:20px 0 8px}
+.chk{display:flex;gap:8px}
+.chk div{flex:1;text-align:center;padding:8px 0;border-radius:8px;border:1px solid var(--dw-line);font-family:var(--dw-mono);font-size:12px;color:var(--dw-text3)}
+.chk div.on{color:var(--dw-text);background:var(--dw-face);border-color:rgba(255,255,255,.1)}
+.asis{display:grid;grid-template-columns:52px 1fr;gap:8px 12px;font-size:13px;line-height:20px}
+.asis b{font-family:var(--dw-mono);font-size:11px;font-weight:500;color:var(--dw-text3);padding-top:1px}
+.cmt{padding:10px 12px;border-radius:8px;background:var(--dw-face);margin-bottom:8px;font-size:13px;line-height:20px}
+.cmt .who{font-size:12px;color:var(--dw-text3);margin-bottom:2px}
+.dw-empty{font-size:12px;color:var(--dw-text3)}
+.thumbs{display:flex;gap:8px}
+.thumbs div{width:92px;height:64px;border-radius:8px;border:1px dashed rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dw-text3)}
+.acts{display:flex;gap:8px;padding:14px 22px;border-top:1px solid var(--dw-line)}
+.acts a{flex:1;text-align:center;padding:10px 0;border-radius:8px;font-size:13px;font-weight:500;text-decoration:none;color:var(--dw-text);background:var(--dw-face);transition:background 120ms}
+.acts a:hover{background:#262c35}
+.acts a.pri{background:var(--dw-text);color:#0B0D10}
+.acts a.pri:hover{background:#fff}
+@media (prefers-reduced-motion:reduce){#drawer{transition:opacity 200ms;transform:none;opacity:0;pointer-events:none}#drawer.open{opacity:1;pointer-events:auto}}
+@media (prefers-reduced-transparency:reduce){#drawer{background:var(--dw-bg-solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.asis.no-to b:nth-of-type(2),.asis.no-to #dTo{display:none}
+.thumbs div{padding:0 6px;text-align:center;word-break:break-all;line-height:14px}
