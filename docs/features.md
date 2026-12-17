@@ -1,138 +1,136 @@
-# 주요 기능
+# Features
 
-[English](features.en.md) · [README](../README.md)
+[한국어](features.ko.md) · [README](../README.md)
 
-AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇은 이 Mac 의 Claude Code(`claude` 명령) 또는 Codex CLI(`codex` 명령)로 답합니다. 둘 중 하나만 있으면 됩니다.
+AgentDM is a macOS app for working alongside your own character bot in a chat window. The bot answers through the Claude Code CLI (`claude`) or the Codex CLI (`codex`) on your Mac — either one is enough.
 
-**요구 사항:** macOS 14 이상 · Claude Code 또는 Codex CLI 중 하나(설치 · 로그인).
+**Requirements:** an Apple Silicon Mac with macOS 14 or later, and either Claude Code or Codex CLI (installed and signed in).
 
-아래 스크린샷은 모두 예시 데이터(가상의 프로젝트 '달빛 정원', 봇 Luna, 호칭 민지)로 찍었습니다.
+All screenshots use sample data: a made-up project called "Moonlight Garden", a bot named Luna and a user named Mina. The app follows your system language (English or Korean). To change it, use **Language** in the app menu.
 
-- [여러 채팅 나란히 보기](#여러-채팅-나란히-보기)
-- [스레드 답글](#스레드-답글)
-- [이모지 반응](#이모지-반응)
-- [@ 자동완성: 스킬·에이전트·명령](#-자동완성-스킬에이전트명령)
-- [채팅 목록 트리와 정리](#채팅-목록-트리와-정리)
-- [코드 diff 보기](#코드-diff-보기)
-- [채팅마다 따로 이어지는 세션 (Claude Code 또는 Codex CLI)](#채팅마다-따로-이어지는-세션-claude-code-또는-codex-cli)
-- [하단 사용량 막대 (Claude · Codex)](#하단-사용량-막대-claude--codex)
-- [첫 실행 마법사](#첫-실행-마법사)
-- [Jira 대시보드 (선택)](#jira-대시보드-선택)
-- [그 밖에](#그-밖에)
-
----
-
-## 여러 채팅 나란히 보기
-
-여러 채팅을 열(column)로 나란히 띄워 한 화면에서 같이 봅니다. 열마다 입력칸이 따로 있어서 옮겨 다니지 않고 바로 답할 수 있습니다.
-열 사이 구분선을 끌면 폭이 바뀌고, 열 머리의 ✕ 로 닫습니다.
-
-**쓰는 법:** 왼쪽 목록에서 채팅을 **⌘클릭**하거나 우클릭 → **옆에 열기**로 열을 하나씩 더합니다. **⌘\\** 를 누르면 한 채팅 보기와 여러 열 보기가 바뀝니다.
-
-![여러 열 보기](images/columns.png)
-
-## 스레드 답글
-
-메시지 하나에 답글 타래(스레드)를 달 수 있습니다. 본문 아래에는 "답글 N개 · 마지막 답글 시각"만 보여서 대화가 길어져도 흐름이 흐트러지지 않습니다.
-스레드는 오른쪽 창에서 열리고, 봇도 `chat.sh post <KEY> "<글>" --thread <메시지 id>` 로 스레드에 답합니다.
-
-**쓰는 법:** 메시지에 마우스를 올리면 나오는 동작 막대에서 **말풍선(스레드에 답글)** 버튼을 누르거나, 메시지 아래 **답글 N개**를 누릅니다.
-
-![스레드 답글](images/thread.png)
-
-## 이모지 반응
-
-메시지에 👍 ✅ 👀 ❤️ 같은 이모지 반응을 붙입니다. 같은 이모지를 다시 누르면 뗍니다.
-봇도 `chat.sh react <KEY> <메시지 id> <이모지>` 로 반응할 수 있어서, 글을 쓰지 않고 "확인했어요" 정도만 알릴 때 씁니다.
-
-**쓰는 법:** 메시지에 마우스를 올리면 오른쪽 위에 나오는 반응 막대에서 이모지를 고르거나, 😊 버튼으로 다른 이모지를 고릅니다.
-
-![이모지 반응](images/reactions.png)
-
-## @ 자동완성: 스킬·에이전트·명령
-
-입력칸에 `@` 를 치면 쓸 수 있는 스킬·에이전트·명령 목록이 뜹니다. 목록은 다음에서 모읍니다.
-- 봇 스킬: `bot/skills/`
-- Claude: `~/.claude/skills`, `agents`, `commands`
-- Codex: `~/.codex/skills`
-
-**쓰는 법:** 입력칸에 `@` 를 쓰거나 아래 **@** 버튼을 누릅니다. 글자를 더 치면 목록이 좁혀지고, ↑↓ 로 고른 뒤 Enter/Tab 으로 넣습니다. Esc 로 닫습니다.
-
-![@ 자동완성](images/at-complete.png)
-
-## 채팅 목록 트리와 정리
-
-채팅을 다른 채팅 아래에 묶어 트리로 봅니다. 큰 일 하나 아래에 하위 작업 채팅을 두는 식입니다.
-부모 행의 `⌄ 2` 로 자식 채팅을 접거나 펼칩니다.
-끝난 채팅은 **정리**하면 목록에서 빠져 맨 아래 "정리된 채팅"으로 갑니다. 새 메시지가 오면 다시 목록에 나타납니다.
-
-**쓰는 법:** `chat.sh parent <KEY> <부모KEY>` 또는 `chat.sh new <KEY> "<제목>" --parent <부모KEY>` 로 묶습니다. 정리는 행에 마우스를 올리면 나오는 **✓** 버튼이나 `chat.sh archive <KEY>` 로 하고, 되돌리기는 ↩ 버튼이나 `chat.sh unarchive <KEY>` 로 합니다.
-
-![채팅 목록 트리와 정리된 채팅](images/chat-tree.png)
-
-## 코드 diff 보기
-
-봇이 코드 변경을 diff 카드로 올리면 채팅 안에서 바로 봅니다. 파일 목록, +/− 줄 수, 문법 색이 함께 나옵니다.
-**좌우**(나란히)와 **한 줄**(합친) 보기를 바꿀 수 있고, 큰 창으로 펼쳐 볼 수도 있습니다.
-
-**쓰는 법:** 커밋은 `chat.sh post <KEY> "<설명>" --diff <repo> <commit>`, 커밋 안 한 변경은 `chat.sh post <KEY> "<설명>" --diff-file <patch>` 로 올립니다.
-
-![코드 diff](images/diff.png)
-
-## 채팅마다 따로 이어지는 세션 (Claude Code 또는 Codex CLI)
-
-채팅 하나가 엔진 세션 하나입니다. Claude Code 는 첫 답의 `session_id` 를 저장했다가 `claude --resume` 으로, Codex CLI 는 `thread_id` 를 저장했다가 `codex exec resume` 으로 이어 가서, 앞에서 한 이야기를 기억합니다.
-엔진은 채팅마다 고를 수 있습니다. 새 채팅은 기본 엔진으로 시작하고, '새 채팅' 옆 메뉴나 채팅 머리의 엔진 메뉴로 바꿉니다(엔진마다 세션을 따로 둡니다).
-답은 만들어지는 대로 채팅에 실시간으로 그려지고(Codex CLI 는 메시지 단위로), 채팅마다 따로 돌기 때문에 여러 채팅에서 동시에 일을 시킬 수 있습니다.
-그 채팅의 엔진이 없거나 로그인이 안 돼 있으면 채팅 안에 안내와 **설정 열기** 버튼이 나옵니다.
-
-**쓰는 법:** 입력칸에 쓰고 Enter. 답을 멈추려면 **⌘.** 를 누릅니다. 새 채팅은 **⌘N** 입니다.
-
-![채팅마다 이어지는 세션](images/claude-session.png)
-
-## 하단 사용량 막대 (Claude · Codex)
-
-창 맨 아래에 Claude 와 Codex 사용량이 막대와 퍼센트로 나옵니다. 사용량 창이 언제 초기화되는지(남은 시간)도 함께 보입니다.
-설치되지 않은 쪽은 "연결 안 됨"으로, 로그인이 안 됐거나 기록이 없는 쪽은 "사용량 없음"으로 나옵니다. Claude Code 가 없으면 사용량을 읽으려고 띄우지도 않습니다.
-
-**쓰는 법:** 앱을 열면 자동으로 읽습니다. 오른쪽 ↻ 버튼으로 다시 읽습니다.
-
-![사용량 막대](images/usage-bar.png)
-
-## 첫 실행 마법사
-
-처음 실행하면 5단계 설정 마법사가 뜹니다.
-1. 캐릭터: 이름, 호칭, 성격, 그림
-2. 엔진 연결: Claude Code 또는 Codex CLI 중 하나 이상(둘 다면 기본 엔진 선택, 둘 다 없으면 설치 안내)
-3. GitHub 연결 (선택)
-4. Jira 연결 (선택)
-5. 그 밖의 도구 (선택)
-
-로그인과 토큰 입력은 각 도구의 공식 흐름(터미널)에서 하고, 앱은 토큰·비밀번호를 받거나 저장하지 않습니다. 캐릭터는 `SOUL.md` 와 `avatar.png` 로 만들어지며 나중에 직접 고쳐도 됩니다.
-
-**쓰는 법:** 처음 실행하면 자동으로 뜹니다. 다시 열려면 **⌘,** (메뉴의 "설정 마법사…")를 누릅니다.
-
-![첫 실행 마법사](images/setup-wizard.png)
-
-## Jira 대시보드 (선택)
-
-Jira 일감을 할 일 / 작업 중 / 리뷰 요청 / 반영 완료로 나눠 한 창에 보여 줍니다. 오래 기다린 할 일은 빨간 점과 "N일째"로 표시합니다.
-Jira 는 읽기만 합니다. 설정에서 배포 저장소를 정해 두면 일감마다 배포 단계 배지(develop / final / master)도 붙습니다.
-
-**쓰는 법:** **⌘D** 또는 `chat.sh dashboard open` 으로 엽니다. 새로 불러오려면 ↻ 버튼이나 `chat.sh dashboard refresh` 를 씁니다. Jira 연결은 마법사 5단계에서 합니다.
-
-![Jira 대시보드](images/jira-dashboard.png)
-
-## 그 밖에
-
-- **이미지 첨부:** 입력칸 `+` 버튼이나 붙여넣기로 이미지를 보냅니다. 봇은 `chat.sh post … --image <파일>` 로 그림을 올립니다.
-- **진행 표시:** 봇이 `chat.sh status <KEY> working "<문구>"` 를 부르면 목록 행에 움직이는 봇 그림(마우스를 올리면 문구)과 입력칸 위 "입력 중" 표시가 나옵니다. 글을 올리면 자동으로 꺼집니다.
-- **워커 표시:** 왼쪽 아래 패널에 지금 일하는 워커가 나옵니다(`chat.sh workers set "<제목>"`, 수동 표시).
-- **검색 · 밝기:** 목록 위 검색칸에서 채팅을 찾고, ◐ 버튼으로 밝은 / 어두운 / 시스템 화면을 바꿉니다.
-- **채팅 도구 `chat.sh`:** 봇과 사람이 같은 명령으로 글 올리기·반응·정리·이름 바꾸기·삭제(휴지통으로 이동)를 합니다. 전체 목록은 `chat.sh` 를 인자 없이 실행하면 나옵니다.
+- [Side-by-side chats](#side-by-side-chats)
+- [Thread replies](#thread-replies)
+- [Emoji reactions](#emoji-reactions)
+- [@ autocomplete for skills, agents and commands](#-autocomplete-for-skills-agents-and-commands)
+- [Chat tree and archive](#chat-tree-and-archive)
+- [Code diff view](#code-diff-view)
+- [One session per chat (Claude Code or Codex CLI)](#one-session-per-chat-claude-code-or-codex-cli)
+- [Usage bar (Claude · Codex)](#usage-bar-claude--codex)
+- [First-run setup wizard](#first-run-setup-wizard)
+- [Jira dashboard (optional)](#jira-dashboard-optional)
+- [More](#more)
 
 ---
 
-Slack 은 Slack Technologies, LLC 의 상표입니다. AgentDM 은 Slack 과 제휴 관계가 없으며 Slack 의 보증을 받지 않았습니다.
+## Side-by-side chats
 
-Slack is a trademark of Slack Technologies, LLC. AgentDM is not affiliated with or endorsed by Slack.
+Open several chats as columns and see them all in one window. Each column has its own input box, so you can reply without switching chats.
+Drag a divider to resize a column. Close a column with the ✕ in its header.
+
+**How:** **⌘-click** a chat in the sidebar, or right-click it and choose **Open Beside**, to add a column. **⌘\\** switches between single-chat view and column view.
+
+![Side-by-side columns](images/columns.png)
+
+## Thread replies
+
+Reply to a single message in its own thread. The main timeline shows only "N replies · last reply time", so long side discussions don't clutter the chat.
+Threads open in a pane on the right. The bot can reply in a thread with `chat.sh post <KEY> "<text>" --thread <message id>`.
+
+**How:** Hover over a message and click the **speech-bubble (reply in thread)** button, or click **N replies** under a message.
+
+![Thread replies](images/thread.png)
+
+## Emoji reactions
+
+React to a message with 👍 ✅ 👀 ❤️ and more. Click the same emoji again to remove it.
+The bot can react too, with `chat.sh react <KEY> <message id> <emoji>`. This is handy for a quick "got it" without a new message.
+
+**How:** Hover over a message and pick an emoji from the bar at the top right. The 😊 button opens the full emoji picker.
+
+![Emoji reactions](images/reactions.png)
+
+## @ autocomplete for skills, agents and commands
+
+Type `@` in the input box to get a list of skills, agents and commands you can use. The list is gathered from:
+- bot skills in `bot/skills/`
+- Claude's `~/.claude/skills`, `agents` and `commands`
+- Codex's `~/.codex/skills`
+
+**How:** Type `@` or click the **@** button. Keep typing to filter, use ↑↓ to choose, and press Enter or Tab to insert. Esc closes the list.
+
+![@ autocomplete](images/at-complete.png)
+
+## Chat tree and archive
+
+Group chats under a parent chat to form a tree, for example one big task with a chat for each sub-task.
+Click the `⌄ 2` badge on a parent to collapse or expand its children.
+When a chat is done, **archive** it. It moves to "Archived" at the bottom of the list, and comes back on its own if a new message arrives.
+
+**How:** Group with `chat.sh parent <KEY> <PARENT>` or `chat.sh new <KEY> "<title>" --parent <PARENT>`. To archive, hover over a row and click **✓**, or run `chat.sh archive <KEY>`. To restore, click ↩ or run `chat.sh unarchive <KEY>`.
+
+![Chat tree and archived chats](images/chat-tree.png)
+
+## Code diff view
+
+When the bot posts a code change, it shows up as a diff card in the chat, with the file list, +/− counts and syntax colors.
+Switch between **Split** and **Unified** views, or open the diff in a larger window.
+
+**How:** For a commit, use `chat.sh post <KEY> "<note>" --diff <repo> <commit>`. For uncommitted changes, use `chat.sh post <KEY> "<note>" --diff-file <patch>`.
+
+![Code diff](images/diff.png)
+
+## One session per chat (Claude Code or Codex CLI)
+
+Each chat is its own engine session. With Claude Code the app saves the first reply's `session_id` and continues with `claude --resume`; with Codex CLI it saves the `thread_id` and continues with `codex exec resume`. Either way the bot remembers what was said earlier in that chat.
+The engine is chosen per chat: new chats start with the default engine, and you can switch from the menu next to New Chat or the engine menu in the chat header (each engine keeps its own session).
+Replies stream into the chat as they are written (message by message for Codex CLI). Chats run independently, so you can have the bot working in several chats at once.
+If the chat's engine is missing or not logged in, the chat shows a short explanation and an **Open Settings** button.
+
+**How:** Type and press Enter. Press **⌘.** to stop a reply and **⌘N** for a new chat.
+
+![Session per chat](images/claude-session.png)
+
+## Usage bar (Claude · Codex)
+
+The bottom of the window shows Claude and Codex usage as a bar and a percentage, with the time left until the usage window resets.
+An engine that is not installed shows "not connected"; one that is not logged in or has no records shows "No usage data". Without Claude Code, the app does not launch it to read usage.
+
+**How:** Usage loads automatically when the app opens. Click ↻ on the right to reload.
+
+![Usage bar](images/usage-bar.png)
+
+## First-run setup wizard
+
+On first launch, a 5-step setup wizard opens:
+1. Character: name, how it addresses you, personality, avatar
+2. Connect an engine: Claude Code or Codex CLI, at least one (with both, pick a default; with neither, only install instructions are shown)
+3. Connect GitHub (optional)
+4. Connect Jira (optional)
+5. More tools (optional)
+
+Logins and tokens go through each tool's own official flow in Terminal. The app never asks for or stores tokens or passwords. The character is saved as `SOUL.md` and `avatar.png`, which you can edit later.
+
+**How:** The wizard opens on first launch. Press **⌘,** (menu: **Setup Wizard…**) to open it again.
+
+![Setup wizard](images/setup-wizard.png)
+
+## Jira dashboard (optional)
+
+A single window that sorts your Jira issues into To do / In progress / In review / Shipped. To-dos that have waited a long time get a red dot and the number of days.
+Jira is read-only here. If you set deploy repositories in the config, each issue also gets a deploy-stage badge (develop / final / master).
+
+**How:** Open it with **⌘D** or `chat.sh dashboard open`. Click ↻ or run `chat.sh dashboard refresh` to reload. Connect Jira in step 4 of the wizard.
+
+![Jira dashboard](images/jira-dashboard.png)
+
+## More
+
+- **Images:** Send images with the `+` button in the input box, or paste them. The bot posts images with `chat.sh post … --image <file>`.
+- **Progress indicator:** When the bot runs `chat.sh status <KEY> working "<text>"`, an animated bot icon appears on the chat's row (hover to see the text), and a "typing" line appears above the input box. It turns off when the bot posts.
+- **Workers panel:** The panel at the bottom left lists workers that are busy right now. Set them by hand with `chat.sh workers set "<title>"`.
+- **Search and appearance:** Use the search box above the list to find chats. The ◐ button switches between light, dark and system appearance.
+- **`chat.sh` chat tool:** The bot and you use the same commands to post, react, archive, rename and delete chats (deleted chats go to a trash folder). Run `chat.sh` with no arguments to see every command.
+
+---
+
+AgentDM is not affiliated with or endorsed by Anthropic, OpenAI, Atlassian or Slack. Product names are trademarks of their respective owners.

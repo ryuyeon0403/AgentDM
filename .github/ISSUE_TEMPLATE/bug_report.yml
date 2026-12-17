@@ -1,0 +1,44 @@
+name: Bug report
+description: Something is broken or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! 한국어로 써도 됩니다.
+        Please remove tokens, email addresses and private chat content from logs and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a chat
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine used in the chat
+      options: [Claude Code, Codex CLI, Both, Not related to an engine]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: macOS version, engine version (`claude --version` or `codex --version`), and the AgentDM release or commit
+      placeholder: macOS 15.1, claude 2.x, AgentDM commit abc1234
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
