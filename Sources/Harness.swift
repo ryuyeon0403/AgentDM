@@ -9,6 +9,8 @@
 //   AGENTDM_CAPTURE_SIZES=WxH,WxH,.. 캡처 모드에서 창 크기를 차례로 바꾸며 단계마다 <png 이름>-<i>.png 로 찍는다.
 //   AGENTDM_CAPTURE=<png>            AGENTDM_CAPTURE_AFTER(기본 6)초 뒤 창 캡처를 요청(<png>.req 에 창 번호 — 바깥 셸이 screencapture -l 로 찍는다). 이때 창은 불투명하되
 //                                    바탕화면 층(모든 창 뒤)에 두어 화면을 가리지도 포커스를 뺏지도 않는다. 캡처하면 부하는 멈춘다.
+//   AGENTDM_DEMO_TOUR=<각본>         소개 영상 자동 재생(AGENTDM_CAPTURE · AGENTDM_DEMO_FRAMES=<폴더> 와 함께) — DemoTour.swift, scripts/demo/
+//   AGENTDM_DEMO_AVATAR=<그림 id>    봇 그림을 기본 그림 중 하나로 만든다(소개 스크린샷용)
 //   AGENTDM_MSGDEL_CMD=<파일>        (AGENTDM_ATC_HARNESS 와 함께) 메시지 삭제 시험 명령 파일 — msgdelStart 참고
 //   AGENTDM_MSGDEL_DELAY=<초>        메시지 삭제가 파일을 읽은 뒤 그만큼 멈춘다(그 사이 덧붙인 줄이 사라지지 않는지 확인용, Store.deleteMessages)
 // 오너가 쓰는 앱과 섞이지 않게: 별도 번들 ID 사본 + AGENTDM_CHATS_DIR(별도 데이터) + AGENTDM_LOG_PATH 로 띄운다.
@@ -84,6 +86,7 @@ enum Harness {
       if env["AGENTDM_STRESS_DRAGTEST"] == "1" {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { dragTest(s) }
       }
+      if DemoTour.on, let w = App.shared.window { DemoTour.start(w); return }   // 소개 영상 자동 재생(DemoTour.swift)
       // 캡처 모드는 처음부터 부하(강제 스크롤·열 교체)를 돌리지 않는다 — 앱이 스스로 그린 모습만 찍는다.
       var stopped = capture != nil
       if let capture {

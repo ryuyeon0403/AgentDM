@@ -1,0 +1,36 @@
+# Storyboard for docs/images/demo.gif. Played by Sources/DemoTour.swift, recorded by scripts/demo/record.sh.
+# <seconds> <command> …   Points are from the top left of a 1100 x 688 window.
+#   at x y · move x y <seconds> · click · key [<label>] · open <KEY> · thread <KEY> [<message id>] · hover [<message id>]
+#   react <KEY> <message id> <emoji> · column <KEY> · type <input number from the left> <text> · end
+0.0 at 520 420
+# 1. chat list
+0.6 move 130 290 0.8
+1.5 click
+1.5 open MOON-101
+# 2. open a thread
+2.2 move 430 445 0.8
+3.1 click
+3.1 thread MOON-101 a3
+# 3. react with an emoji
+4.3 move 560 370 0.6
+4.6 hover a3
+5.0 move 658 334 0.5
+5.6 click
+5.6 react MOON-101 a3 ❤️
+# 4. split the view
+6.5 hover
+6.5 move 1068 31 0.7
+7.3 click
+7.3 thread MOON-101
+7.7 move 140 350 0.8
+8.4 key ⌘
+8.7 click
+8.7 column MOON-103
+9.2 key
+# 5. @ autocomplete
+9.6 move 830 590 0.7
+10.4 click
+10.6 type 1 @
+10.9 type 1 r
+11.1 type 1 e
+13.4 end

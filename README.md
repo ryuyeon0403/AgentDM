@@ -8,7 +8,7 @@
 
 English · [한국어](README.ko.md)
 
-![Three chats side by side in AgentDM](docs/images/columns.png)
+![AgentDM demo: open a chat, read a thread, react with an emoji, split the view and autocomplete a skill with @](docs/images/demo.gif)
 
 Give your bot a name, a face and a personality, then hand it work the way you'd message a teammate. Replies come from the `claude` or `codex` command already on your Mac, so there's no extra account or API key to set up. You only need one of the two.
 

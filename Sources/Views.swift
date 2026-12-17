@@ -930,6 +930,7 @@ struct ChatView: View {
       }
       .onChange(of: wide) { _, _ in liveThreadWidth = nil }
     }
+    .modifier(DemoHook { if case .thread(let k, let uid) = $0, k == ticket.key { thread = uid } })
   }
 
   var main: some View {
@@ -1286,6 +1287,7 @@ struct MessageRow: View, Equatable {
     .background(checked == true ? Pal.accent.opacity(0.10) : hover || forceHoverMsg == msg.uid ? ChatPal.hover : Color.clear)
     .contentShape(Rectangle())
     .onHover { hover = $0 }
+    .modifier(DemoHook { if case .hover(let uid) = $0, !inThread { hover = uid == msg.uid } })
     // 선택 중: 줄 전체를 덮는 투명 판이 누름을 받는다(링크·글 선택·첨부는 눌리지 않게).
     .overlay {
       if checked != nil, let t = onToggle {

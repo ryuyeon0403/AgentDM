@@ -52,6 +52,18 @@ It reports missing and unused translations, mismatched placeholders, and Korean 
 
 **To add a language**, copy `Resources/ko.lproj` to `Resources/<code>.lproj` and translate the files in it. The app picks up the new folder when you build.
 
+## Screenshots and the demo GIF
+
+Everything in `docs/images` is made from sample data, in a window that stays behind your other windows:
+
+```sh
+APP_NAME=AgentDM BUNDLE_ID=dev.agentdm.demo OUT_DIR=/tmp/agentdm-demo ./build.sh
+scripts/demo/screenshots.sh /tmp/agentdm-demo/AgentDM.app /tmp/agentdm-demo/shots docs/images en
+scripts/demo/record.sh /tmp/agentdm-demo/AgentDM.app /tmp/agentdm-demo/rec docs/images/demo.gif
+```
+
+You need `ffmpeg`, and your terminal needs Screen Recording permission. To change what the GIF shows, edit `scripts/demo/tour.txt`.
+
 ## Before you open a pull request
 
 - `./build.sh` and `./scripts/check-l10n.sh` both succeed.

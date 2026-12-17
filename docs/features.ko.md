@@ -29,7 +29,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 왼쪽 목록에서 채팅을 **⌘클릭**하거나 우클릭 → **옆에 열기**로 열을 하나씩 더합니다. **⌘\\** 를 누르면 한 채팅 보기와 여러 열 보기가 바뀝니다.
 
-![여러 열 보기](images/columns.png)
+![여러 열 보기](images/ko/columns.png)
 
 ## 스레드 답글
 
@@ -38,7 +38,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 메시지에 마우스를 올리면 나오는 동작 막대에서 **말풍선(스레드에 답글)** 버튼을 누르거나, 메시지 아래 **답글 N개**를 누릅니다.
 
-![스레드 답글](images/thread.png)
+![스레드 답글](images/ko/thread.png)
 
 ## 이모지 반응
 
@@ -47,7 +47,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 메시지에 마우스를 올리면 오른쪽 위에 나오는 반응 막대에서 이모지를 고르거나, 😊 버튼으로 다른 이모지를 고릅니다.
 
-![이모지 반응](images/reactions.png)
+![이모지 반응](images/ko/reactions.png)
 
 ## @ 자동완성: 스킬·에이전트·명령
 
@@ -58,7 +58,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 입력칸에 `@` 를 쓰거나 아래 **@** 버튼을 누릅니다. 글자를 더 치면 목록이 좁혀지고, ↑↓ 로 고른 뒤 Enter/Tab 으로 넣습니다. Esc 로 닫습니다.
 
-![@ 자동완성](images/at-complete.png)
+![@ 자동완성](images/ko/at-complete.png)
 
 ## 채팅 목록 트리와 정리
 
@@ -68,7 +68,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** `chat.sh parent <KEY> <부모KEY>` 또는 `chat.sh new <KEY> "<제목>" --parent <부모KEY>` 로 묶습니다. 정리는 행에 마우스를 올리면 나오는 **✓** 버튼이나 `chat.sh archive <KEY>` 로 하고, 되돌리기는 ↩ 버튼이나 `chat.sh unarchive <KEY>` 로 합니다.
 
-![채팅 목록 트리와 정리된 채팅](images/chat-tree.png)
+![채팅 목록 트리와 정리된 채팅](images/ko/chat-tree.png)
 
 ## 코드 diff 보기
 
@@ -77,7 +77,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 커밋은 `chat.sh post <KEY> "<설명>" --diff <repo> <commit>`, 커밋 안 한 변경은 `chat.sh post <KEY> "<설명>" --diff-file <patch>` 로 올립니다.
 
-![코드 diff](images/diff.png)
+![코드 diff](images/ko/diff.png)
 
 ## 채팅마다 따로 이어지는 세션 (Claude Code 또는 Codex CLI)
 
@@ -88,7 +88,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 입력칸에 쓰고 Enter. 답을 멈추려면 **⌘.** 를 누릅니다. 새 채팅은 **⌘N** 입니다.
 
-![채팅마다 이어지는 세션](images/claude-session.png)
+![채팅마다 이어지는 세션](images/ko/claude-session.png)
 
 ## 하단 사용량 막대 (Claude · Codex)
 
@@ -97,7 +97,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 앱을 열면 자동으로 읽습니다. 오른쪽 ↻ 버튼으로 다시 읽습니다.
 
-![사용량 막대](images/usage-bar.png)
+![사용량 막대](images/ko/usage-bar.png)
 
 ## 첫 실행 마법사
 
@@ -112,7 +112,7 @@ AgentDM 은 내 캐릭터 봇과 채팅하며 일하는 macOS 앱입니다. 봇�
 
 **쓰는 법:** 처음 실행하면 자동으로 뜹니다. 다시 열려면 **⌘,** (메뉴의 "설정 마법사…")를 누릅니다.
 
-![첫 실행 마법사](images/setup-wizard.png)
+![첫 실행 마법사](images/ko/setup-wizard.png)
 
 ## Jira 대시보드 (선택)
 
@@ -121,7 +121,7 @@ Jira 는 읽기만 합니다. 설정에서 배포 저장소를 정해 두면 일
 
 **쓰는 법:** **⌘D** 또는 `chat.sh dashboard open` 으로 엽니다. 새로 불러오려면 ↻ 버튼이나 `chat.sh dashboard refresh` 를 씁니다. Jira 연결은 마법사 4단계에서 합니다.
 
-![Jira 대시보드](images/jira-dashboard.png)
+![Jira 대시보드](images/ko/jira-dashboard.png)
 
 ## 그 밖에
 

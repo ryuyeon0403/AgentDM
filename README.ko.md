@@ -8,7 +8,7 @@
 
 [English](README.md) · 한국어
 
-![여러 채팅을 나란히 본 화면](docs/images/columns.png)
+![AgentDM 데모: 채팅 열기, 스레드, 이모지 반응, 화면 분할, @ 자동완성](docs/images/demo.gif)
 
 봇에게 이름과 얼굴, 성격을 정해 주고 동료에게 메시지 보내듯 일을 맡기세요. 답은 이 Mac 에 깔린 `claude` 또는 `codex` 명령이 만듭니다. 따로 만들 계정이나 API 키가 없고, 둘 중 하나만 있으면 됩니다.
 
@@ -20,6 +20,8 @@
 - **채팅마다 따로 이어지는 세션** — 채팅별로 Claude Code 나 Codex CLI 를 골라 하던 데서 이어 가기
 - **코드 diff 카드** — 채팅 안에서 좌우 또는 한 줄로 변경 확인
 - **채팅 트리와 정리** — 하위 작업은 부모 채팅 아래로, 끝난 채팅은 보관
+
+![채팅 세 개를 나란히 본 화면](docs/images/ko/columns.png)
 
 하단 사용량 막대와 Jira 대시보드(선택)도 있습니다. [전체 기능 보기](docs/features.ko.md). 앱은 영어와 한국어를 지원합니다.
 
@@ -57,7 +59,7 @@ ad-hoc 서명이라 macOS 가 알림을 막을 수 있습니다. 다른 기능�
 
 ## 첫 실행
 
-![설정 마법사: 캐릭터 고르기](docs/images/setup-wizard.png)
+![설정 마법사: 캐릭터 고르기](docs/images/ko/setup-wizard.png)
 
 짧은 마법사를 마치면 바로 첫 채팅을 시작합니다.
 
