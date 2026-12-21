@@ -78,20 +78,22 @@ Chats, settings and the bot's character are plain files on your Mac:
   chats/         one .jsonl file per chat
 ```
 
-Your messages go to whichever engine you picked, under that service's terms. Defaults for each engine:
+Your messages go to whichever engine you picked, under that service's terms.
 
-| Engine | Default permissions |
-| --- | --- |
-| Claude Code | `--permission-mode acceptEdits`; can read, search and browse the web without asking |
-| Codex CLI | `workspace-write` sandbox (bot home and chat folder only), never asks for approval |
+**Command permissions** (setup wizard → Engine, or `engine.commandAccess` in `config.json`). The app runs the engine without a terminal, so it can't stop and ask for approval: anything not allowed here is refused.
 
-Change them under `engine` in `config.json`. Modes that skip every permission check are never on by default.
+| Setting | Claude Code | Codex CLI |
+| --- | --- | --- |
+| **Allow everything** (default, `all`) | `--permission-mode bypassPermissions` | `danger-full-access` sandbox |
+| **Allow file edits only** (`edits`) | `--permission-mode acceptEdits`; commands like `git fetch` are refused | `workspace-write` sandbox (bot home, chat folder and temp folders; no network) |
+| **Refuse every time** (`none`) | `--permission-mode default`; read and search only | `read-only` sandbox |
+
+With **Allow everything** the bot runs commands on this Mac with your account's permissions, without asking — the same as running `claude` or `codex` with all checks off. Pick a narrower setting if that's more than you want. Reading, searching and browsing the web are always allowed, and Codex never asks for approval.
 
 ## Roadmap
 
 - **Workers** — let the bot run longer coding jobs in their own git worktree and report back in a thread
 - **Ledger** — one place to see where every chat, worker and issue stands
-- **Permission presets** in the setup wizard
 
 Details are in the [roadmap](docs/roadmap.md).
 

@@ -263,7 +263,7 @@ final class ClaudeEngine: Engine {
 
   static func arguments(_ r: EngineRequest, config c: AppConfig) -> [String] {
     var a = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-             "--permission-mode", c.engine.permissionMode.isEmpty ? "acceptEdits" : c.engine.permissionMode,
+             "--permission-mode", c.engine.commandAccess.claudePermissionMode,
              "--allowedTools", allowedTools(c).joined(separator: ","),
              "--add-dir", CHATS_DIR + "/attachments",
              "--append-system-prompt", r.systemPrompt]
@@ -349,7 +349,7 @@ final class ClaudeEngine: Engine {
 //   `codex exec --json -` · 이어가기 `codex exec resume --json … -- <thread_id> -`
 //   이벤트(JSONL): thread.started{thread_id} · item.started/updated/completed{item} · turn.completed · turn.failed · error.
 //   codex exec 는 글을 조각으로 흘려보내지 않는다 — agent_message 가 통째로 오면 그 메시지를 한 번에 스트리밍 글로 낸다.
-//   앱 규칙(시스템 프롬프트)은 -c developer_instructions 로, 샌드박스는 workspace-write(봇 홈) + 채팅 폴더 쓰기.
+//   앱 규칙(시스템 프롬프트)은 -c developer_instructions 로, 샌드박스는 설정의 명령 실행 권한(CommandAccess)에서 정하고 채팅 폴더는 늘 쓰기 허용.
 final class CodexEngine: Engine {
   let kind = EngineKind.codex
 
@@ -375,7 +375,7 @@ final class CodexEngine: Engine {
     var a = resume ? ["exec", "resume"] : ["exec"]
     a += ["--json", "--skip-git-repo-check",
           "-c", "approval_policy=\"never\"",
-          "-c", "sandbox_mode=\"\(c.engine.codexSandbox.isEmpty ? "workspace-write" : c.engine.codexSandbox)\"",
+          "-c", "sandbox_mode=\"\(c.engine.commandAccess.codexSandbox)\"",
           "-c", "sandbox_workspace_write.writable_roots=[\(toml(CHATS_DIR))]",
           "-c", "developer_instructions=\(toml(r.systemPrompt))"]
     if !c.engine.codexModel.isEmpty { a += ["-m", c.engine.codexModel] }

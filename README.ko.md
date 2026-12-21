@@ -80,20 +80,22 @@ ad-hoc 서명이라 macOS 가 알림을 막을 수 있습니다. 다른 기능�
   chats/         채팅마다 .jsonl 파일 하나
 ```
 
-보낸 메시지는 고른 엔진으로 전달되며 그 서비스의 약관을 따릅니다. 엔진별 기본 권한은 다음과 같습니다.
+보낸 메시지는 고른 엔진으로 전달되며 그 서비스의 약관을 따릅니다.
 
-| 엔진 | 기본 권한 |
-| --- | --- |
-| Claude Code | `--permission-mode acceptEdits`. 읽기·검색·웹 보기는 묻지 않고 사용 |
-| Codex CLI | `workspace-write` 샌드박스(봇 홈과 채팅 폴더만 쓰기), 승인은 묻지 않음 |
+**명령 실행 권한**(설정 마법사 → 엔진, 또는 `config.json` 의 `engine.commandAccess`). 앱은 터미널 없이 엔진을 실행하므로 도중에 승인을 물을 수 없습니다. 여기서 허용하지 않은 일은 거절됩니다.
 
-`config.json` 의 `engine` 에서 바꿀 수 있습니다. 모든 권한 확인을 건너뛰는 모드는 기본으로 켜지 않습니다.
+| 설정 | Claude Code | Codex CLI |
+| --- | --- | --- |
+| **전부 허용**(기본, `all`) | `--permission-mode bypassPermissions` | `danger-full-access` 샌드박스 |
+| **파일 편집만 자동 허용**(`edits`) | `--permission-mode acceptEdits`. `git fetch` 같은 명령은 거절 | `workspace-write` 샌드박스(봇 홈·채팅 폴더·임시 폴더, 네트워크 없음) |
+| **매번 거절**(`none`) | `--permission-mode default`. 읽기·검색만 | `read-only` 샌드박스 |
+
+**전부 허용**이면 봇이 묻지 않고 이 Mac 에서 내 계정 권한으로 명령을 실행합니다. `claude`·`codex` 를 모든 확인을 끄고 실행하는 것과 같습니다. 부담스러우면 좁은 설정을 고르세요. 읽기·검색·웹 보기는 늘 허용되고, Codex 는 승인을 묻지 않습니다.
 
 ## 로드맵
 
 - **워커** — 긴 코딩 작업을 별도 git worktree 에서 돌리고 스레드로 보고
 - **항목 장부** — 채팅·워커·일감이 어디까지 왔는지 한곳에서 보기
-- 설정 마법사의 **권한 프리셋**
 
 자세한 내용은 [로드맵](docs/roadmap.ko.md)에 있습니다.
 

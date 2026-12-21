@@ -12,6 +12,7 @@
 //   AGENTDM_DEMO_TOUR=<각본>         소개 영상 자동 재생(AGENTDM_CAPTURE · AGENTDM_DEMO_FRAMES=<폴더> 와 함께) — DemoTour.swift, scripts/demo/
 //   AGENTDM_DEMO_AVATAR=<그림 id>    봇 그림을 기본 그림 중 하나로 만든다(소개 스크린샷용)
 //   AGENTDM_MSGDEL_CMD=<파일>        (AGENTDM_ATC_HARNESS 와 함께) 메시지 삭제 시험 명령 파일 — msgdelStart 참고
+//   AGENTDM_STRESS_SEND=<KEY>:<글>   3초 뒤 그 대화에 내가 보낸 것처럼 글을 보내 실제 엔진을 돌린다(명령 실행 권한 확인용 — ownerSays 그대로)
 //   AGENTDM_MSGDEL_DELAY=<초>        메시지 삭제가 파일을 읽은 뒤 그만큼 멈춘다(그 사이 덧붙인 줄이 사라지지 않는지 확인용, Store.deleteMessages)
 // 오너가 쓰는 앱과 섞이지 않게: 별도 번들 ID 사본 + AGENTDM_CHATS_DIR(별도 데이터) + AGENTDM_LOG_PATH 로 띄운다.
 import AppKit
@@ -37,6 +38,10 @@ enum Harness {
         if let img = AvatarPreset.render(a), let png = AvatarFile.squarePNG(img) { try? png.write(to: URL(fileURLWithPath: BotHome.avatarPath)) }
         reloadAvatar()
       }
+    }
+    if let t = env["AGENTDM_STRESS_SEND"], let c = t.firstIndex(of: ":") {
+      let key = String(t[..<c]), text = String(t[t.index(after: c)...])
+      DispatchQueue.main.asyncAfter(deadline: .now() + 3) { log("harness send key=\(key)"); ownerSays(key, text) }
     }
     if env["AGENTDM_DASH_HARNESS"] == "1" { dashStart(); return }
     if atc { atcStart(); return }
