@@ -165,6 +165,10 @@ final class SetupModel: ObservableObject {
   @Published var mcpUnavailable = false
   /// 둘 다 연결됐을 때 고르는 기본 엔진.
   @Published var defaultEngine: EngineKind = EngineKind(rawValue: Config.shared.engine.defaultEngine) ?? .claude
+  /// 명령 실행 권한(고르면 바로 저장 — 다음 응답부터 적용).
+  @Published var commandAccess: CommandAccess = Config.shared.engine.commandAccess {
+    didSet { let a = commandAccess; Config.update { $0.engine.commandAccess = a } }
+  }
   @Published var jiraSite = ""
   @Published var jiraProjects = ""
   @Published var mcpPick: MCPCatalogItem? = MCPCatalogItem.all.first
@@ -529,9 +533,25 @@ struct EngineStep: View {
         Spacer()
       }
       Divider().padding(.vertical, 4)
-      Text(L("Permissions")).font(.system(size: 13, weight: .semibold))
-      Guide(text: L("Claude: permission mode “\(Config.shared.engine.permissionMode)”, with these tools allowed without asking: \(ClaudeEngine.allowedTools(Config.shared).joined(separator: ", ")).  Codex: “\(Config.shared.engine.codexSandbox)” sandbox (can only write to the bot’s home and chat folders). Change either under engine in config.json. Skipping all permission checks is never on by default."))
+      Text(L("Command permissions")).font(.system(size: 13, weight: .semibold))
+      Guide(text: L("Warning: with Allow everything, the bot runs commands on this Mac with your account’s permissions, without asking."))
+        .foregroundStyle(.orange)
+      Picker(selection: $m.commandAccess) {
+        ForEach(CommandAccess.allCases) { Text($0.label).tag($0) }
+      } label: { EmptyView() }
+      .pickerStyle(.radioGroup).labelsHidden()
+      Guide(text: L("The bot can’t ask for approval mid-reply, so anything not allowed here is refused. Claude: permission mode “\(m.commandAccess.claudePermissionMode)”. Codex: “\(m.commandAccess.codexSandbox)” sandbox (commands run, but can’t reach past it)."))
         .foregroundStyle(.secondary)
+    }
+  }
+}
+
+extension CommandAccess {
+  var label: String {
+    switch self {
+    case .all: return L("Allow everything — commands and file edits (recommended)")
+    case .edits: return L("Allow file edits only — commands are refused")
+    case .none: return L("Refuse every time — read and search only")
     }
   }
 }

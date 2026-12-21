@@ -25,6 +25,6 @@ One list that ties together chats, workers and Jira issues.
 
 ## Smaller items
 
-- Permission presets in the setup wizard (read-only, allow edits, custom) and a screen for editing the allowed tools.
+- A screen for editing the allowed tools (command permissions themselves are now a setting in the wizard).
 - Notifications without a developer certificate: document a workaround, or ship a signed build.
 - The usage bar reads Claude's `/usage` through a hidden terminal. Clean up any leftover child process when the app quits.

@@ -40,10 +40,9 @@ struct AppConfig: Codable, Equatable {
     var codexPath = ""
     /// codex --model(비우면 codex 기본값).
     var codexModel = ""
-    /// codex 샌드박스(sandbox_mode). 기본 workspace-write(봇 홈 + 채팅 폴더만 쓰기). danger-full-access 는 기본으로 켜지 않는다.
-    var codexSandbox = "workspace-write"
-    /// --permission-mode 값. 기본 acceptEdits(봇 홈 안 파일 고치기는 묻지 않음). bypassPermissions 같은 위험한 값은 기본으로 켜지 않는다.
-    var permissionMode = "acceptEdits"
+    /// 명령 실행 권한. 설정 화면의 "명령 실행 권한". 파일에 없으면(옛 설정 포함) 기본값 .all.
+    /// claude --permission-mode 와 codex sandbox_mode 는 이 값에서 정한다(CommandAccess 참고).
+    var commandAccess = CommandAccess.all
     /// --allowedTools(묻지 않고 쓸 도구). 봇이 채팅에 글을 올리는 chat.sh 는 앱이 따로 더한다.
     var allowedTools: [String] = ["Read", "Grep", "Glob", "WebSearch", "WebFetch"]
     /// --model(비우면 claude 기본값).
@@ -93,13 +92,35 @@ extension AppConfig.Engine {
     if let v = try? c.decode(String.self, forKey: .claudePath) { claudePath = v }
     if let v = try? c.decode(String.self, forKey: .codexPath) { codexPath = v }
     if let v = try? c.decode(String.self, forKey: .codexModel) { codexModel = v }
-    if let v = try? c.decode(String.self, forKey: .codexSandbox) { codexSandbox = v }
-    if let v = try? c.decode(String.self, forKey: .permissionMode) { permissionMode = v }
+    // 모르는 값(나중 판에서 생긴 값)이면 기본값으로.
+    if let v = try? c.decode(String.self, forKey: .commandAccess), let a = CommandAccess(rawValue: v) { commandAccess = a }
     if let v = try? c.decode([String].self, forKey: .allowedTools) { allowedTools = v }
     if let v = try? c.decode(String.self, forKey: .model) { model = v }
     if let v = try? c.decode(Double.self, forKey: .timeoutSec) { timeoutSec = v }
   }
 }
+/// 봇이 터미널 명령·파일 편집을 묻지 않고 할 수 있는 정도.
+/// claude · codex 는 앱이 비대화형(-p · exec)으로 띄우므로 승인 창을 띄울 수 없다 — 허용되지 않은 도구는 그대로 거절된다.
+enum CommandAccess: String, Codable, CaseIterable, Identifiable {
+  /// 전부 허용: 명령·편집 모두 묻지 않음(내 계정 권한으로 이 맥에서 실행). 기본값.
+  case all
+  /// 파일 편집만 자동 허용: claude 는 읽기·검색·편집만 되고 터미널 명령(git fetch 등)은 거절.
+  /// codex 는 workspace-write 샌드박스 안에서만 명령을 돌린다(봇 홈·채팅 폴더·임시 폴더 쓰기, 네트워크 없음).
+  case edits
+  /// 매번 거절: 읽기·검색만. 편집·명령은 거절.
+  case none
+  var id: String { rawValue }
+
+  /// claude --permission-mode
+  var claudePermissionMode: String {
+    switch self { case .all: return "bypassPermissions"; case .edits: return "acceptEdits"; case .none: return "default" }
+  }
+  /// codex -c sandbox_mode(승인 정책은 늘 never — 묻지 않고 샌드박스 안에서만).
+  var codexSandbox: String {
+    switch self { case .all: return "danger-full-access"; case .edits: return "workspace-write"; case .none: return "read-only" }
+  }
+}
+
 extension AppConfig.Jira {
   init(from d: Decoder) throws {
     self.init()
